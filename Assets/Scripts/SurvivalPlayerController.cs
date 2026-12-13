@@ -24,7 +24,7 @@ public sealed class SurvivalPlayerController : MonoBehaviour
     private float currentStamina = 100f;
     private float staminaRecoveryTimer;
     private float damageFlashUntil;
-    private const float DamageFlashDuration = 0.38f;
+    private const float DamageFlashDuration = 0.22f;
     public float CurrentHealth => currentHealth;
     public float MaxHealth => maxHealth;
     public float CurrentStamina => currentStamina;

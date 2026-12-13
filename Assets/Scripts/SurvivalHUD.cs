@@ -65,12 +65,12 @@ public sealed class SurvivalHUD : MonoBehaviour
         float hit = player.DamageFlash01;
         float healthRatio = player.CurrentHealth / player.MaxHealth;
         float danger = healthRatio < 0.2f
-            ? Mathf.Lerp(0.52f, 0.82f, (Mathf.Sin(Time.unscaledTime * 5f) + 1f) * 0.5f)
+            ? Mathf.Lerp(0.20f, 0.34f, (Mathf.Sin(Time.unscaledTime * 4f) + 1f) * 0.5f)
             : 0f;
         if (hit > 0f)
         {
-            DrawPanel(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0.76f, 0.015f, 0.01f, 0.24f * hit));
-            danger = Mathf.Max(danger, 0.62f * hit);
+            DrawPanel(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0.76f, 0.015f, 0.01f, 0.08f * hit));
+            danger = Mathf.Max(danger, 0.42f * hit);
         }
         if (danger > 0f && dangerVignette != null)
         {
@@ -97,8 +97,8 @@ public sealed class SurvivalHUD : MonoBehaviour
                 float u = x / (size - 1f);
                 float v = y / (size - 1f);
                 float edge = Mathf.Min(Mathf.Min(u, 1f - u), Mathf.Min(v, 1f - v));
-                float strength = 1f - Mathf.SmoothStep(0.015f, 0.24f, edge);
-                float alpha = Mathf.Pow(strength, 1.8f) * 0.92f;
+                float strength = 1f - Mathf.SmoothStep(0.005f, 0.18f, edge);
+                float alpha = Mathf.Pow(strength, 2f) * 0.70f;
                 pixels[y * size + x] = new Color(0.72f, 0.012f, 0.008f, alpha);
             }
         }

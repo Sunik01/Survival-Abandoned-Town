@@ -141,8 +141,9 @@ public sealed class SurvivalPlayerController : MonoBehaviour
         if (playerCamera == null || cameraPivot == null || cursorReleased || IsDead) return;
         float scroll = Input.GetAxisRaw("Mouse ScrollWheel");
         if (Mathf.Abs(scroll) > 0.001f)
-            targetCameraDistance = Mathf.Clamp(targetCameraDistance - scroll * zoomSensitivity,
-                minimumCameraDistance, maximumCameraDistance);
+        {
+            targetCameraDistance = Mathf.Clamp(targetCameraDistance - scroll * zoomSensitivity, minimumCameraDistance, maximumCameraDistance);
+        }
 
         Vector3 localPosition = playerCamera.transform.localPosition;
         localPosition.z = Mathf.Lerp(localPosition.z, -targetCameraDistance,
@@ -290,3 +291,4 @@ public sealed class SurvivalPlayerController : MonoBehaviour
         if (hasFocus && !cursorReleased) LockCursor();
     }
 }
+

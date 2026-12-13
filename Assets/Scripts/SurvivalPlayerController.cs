@@ -13,6 +13,29 @@ public sealed class SurvivalPlayerController : MonoBehaviour
     [SerializeField] private float gravity = -22f;
     [SerializeField] private float movementSharpness = 14f;
 
+    [Header("Survival")]
+    [SerializeField] private float maxHealth = 100f;
+    [SerializeField] private float maxStamina = 100f;
+    [SerializeField] private float sprintDrainPerSecond = 22f;
+    [SerializeField] private float staminaRecoveryPerSecond = 16f;
+    [SerializeField] private float staminaRecoveryDelay = 1.1f;
+
+    private float currentHealth = 100f;
+    private float currentStamina = 100f;
+    private float staminaRecoveryTimer;
+    public float CurrentHealth => currentHealth;
+    public float MaxHealth => maxHealth;
+    public float CurrentStamina => currentStamina;
+    public float MaxStamina => maxStamina;
+    public bool IsDead => currentHealth <= 0f;
+    public bool IsSprinting { get; private set; }
+
+    public void TakeDamage(float amount)
+    {
+        if (amount <= 0f || IsDead) return;
+        currentHealth = Mathf.Max(0f, currentHealth - amount);
+    }
+
     [Header("Look")]
     [SerializeField] private float mouseSensitivity = 2.2f;
     [SerializeField] private float minimumPitch = -35f;
@@ -48,6 +71,8 @@ public sealed class SurvivalPlayerController : MonoBehaviour
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
+        currentHealth = maxHealth;
+        currentStamina = maxStamina;
         yaw = transform.eulerAngles.y;
         targetHeight = standingHeight;
         if (cameraPivot == null)
@@ -93,6 +118,7 @@ public sealed class SurvivalPlayerController : MonoBehaviour
     {
         Vector2 input = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
         input = Vector2.ClampMagnitude(input, 1f);
+        if (IsDead) input = Vector2.zero;
 
         bool wantsCrawl = Input.GetKey(KeyCode.C);
         bool wantsCrouch = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
@@ -100,8 +126,22 @@ public sealed class SurvivalPlayerController : MonoBehaviour
         targetHeight = currentStance == Stance.Crawling ? crawlingHeight :
                        currentStance == Stance.Crouching ? crouchingHeight : standingHeight;
 
-        bool running = currentStance == Stance.Standing &&
-                       (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+        bool wantsRun = !IsDead && currentStance == Stance.Standing && input.sqrMagnitude > 0.04f &&
+                        (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift));
+        if (wantsRun && currentStamina > 0f)
+        {
+            IsSprinting = true;
+            currentStamina = Mathf.Max(0f, currentStamina - sprintDrainPerSecond * Time.deltaTime);
+            staminaRecoveryTimer = staminaRecoveryDelay;
+        }
+        else
+        {
+            IsSprinting = false;
+            staminaRecoveryTimer = Mathf.Max(0f, staminaRecoveryTimer - Time.deltaTime);
+            if (staminaRecoveryTimer <= 0f)
+                currentStamina = Mathf.Min(maxStamina, currentStamina + staminaRecoveryPerSecond * Time.deltaTime);
+        }
+        bool running = wantsRun && currentStamina > 0f;
         float speed = currentStance == Stance.Crawling ? crawlSpeed :
                       currentStance == Stance.Crouching ? crouchSpeed :
                       running ? runSpeed : walkSpeed;
@@ -112,7 +152,7 @@ public sealed class SurvivalPlayerController : MonoBehaviour
 
         if (characterController.isGrounded && verticalVelocity < 0f)
             verticalVelocity = -2f;
-        if (currentStance == Stance.Standing && characterController.isGrounded && Input.GetKeyDown(KeyCode.Space))
+        if (!IsDead && currentStance == Stance.Standing && characterController.isGrounded && Input.GetKeyDown(KeyCode.Space))
             verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
         verticalVelocity += gravity * Time.deltaTime;
 

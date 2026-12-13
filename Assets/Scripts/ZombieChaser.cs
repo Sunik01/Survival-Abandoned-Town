@@ -24,6 +24,10 @@ public sealed class ZombieChaser : MonoBehaviour
     private Quaternion visualStartRotation;
     private Transform leftUpperArm;
     private Transform rightUpperArm;
+    private Transform leftThigh;
+    private Transform rightThigh;
+    private Transform leftShin;
+    private Transform rightShin;
     private Transform leftHand;
     private Transform rightHand;
     private float attackTimer;
@@ -59,6 +63,10 @@ public sealed class ZombieChaser : MonoBehaviour
             {
                 case "DEF-upper_arm.L": if (leftUpperArm == null) leftUpperArm = bones[i]; break;
                 case "DEF-upper_arm.R": if (rightUpperArm == null) rightUpperArm = bones[i]; break;
+                case "DEF-thigh.L": if (leftThigh == null) leftThigh = bones[i]; break;
+                case "DEF-thigh.R": if (rightThigh == null) rightThigh = bones[i]; break;
+                case "DEF-shin.L": if (leftShin == null) leftShin = bones[i]; break;
+                case "DEF-shin.R": if (rightShin == null) rightShin = bones[i]; break;
                 case "DEF-hand.L": if (leftHand == null) leftHand = bones[i]; break;
                 case "DEF-hand.R": if (rightHand == null) rightHand = bones[i]; break;
             }
@@ -144,8 +152,19 @@ public sealed class ZombieChaser : MonoBehaviour
     {
         if (animator == null || target == null || target.IsDead) return;
         AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
-        if (!state.IsName("Attack")) return;
+        if (state.IsName("Attack"))
+        {
+            AimAttackArm(state);
+            return;
+        }
 
+        if (animator.GetFloat("Speed") > 0.12f && controller.isGrounded) ApplyWalkCycle();
+
+    }
+
+    private void AimAttackArm(AnimatorStateInfo state)
+    {
+        if (target == null || target.IsDead) return;
         Vector3 contactPoint = target.transform.position + Vector3.up * .95f;
         Transform arm = null;
         Transform hand = null;
@@ -154,7 +173,6 @@ public sealed class ZombieChaser : MonoBehaviour
         if (leftDistance <= rightDistance) { arm = leftUpperArm; hand = leftHand; }
         else { arm = rightUpperArm; hand = rightHand; }
         if (arm == null || hand == null) return;
-
         Vector3 currentReach = hand.position - arm.position;
         Vector3 desiredReach = contactPoint - arm.position;
         if (currentReach.sqrMagnitude < .0001f || desiredReach.sqrMagnitude < .0001f) return;
@@ -163,6 +181,19 @@ public sealed class ZombieChaser : MonoBehaviour
         arm.rotation = Quaternion.Slerp(arm.rotation, aimedRotation, swing * .95f);
     }
 
+    private void ApplyWalkCycle()
+    {
+        gaitTime += Time.deltaTime * gaitFrequency;
+        float left = Mathf.Sin(gaitTime);
+        float right = -left;
+        Vector3 axis = transform.right;
+        if (leftThigh != null) leftThigh.rotation = Quaternion.AngleAxis(left * 18f, axis) * leftThigh.rotation;
+        if (rightThigh != null) rightThigh.rotation = Quaternion.AngleAxis(right * 18f, axis) * rightThigh.rotation;
+        if (leftShin != null) leftShin.rotation = Quaternion.AngleAxis(Mathf.Max(0f, -left) * 20f, axis) * leftShin.rotation;
+        if (rightShin != null) rightShin.rotation = Quaternion.AngleAxis(Mathf.Max(0f, -right) * 20f, axis) * rightShin.rotation;
+        if (leftUpperArm != null) leftUpperArm.rotation = Quaternion.AngleAxis(-left * 11f, axis) * leftUpperArm.rotation;
+        if (rightUpperArm != null) rightUpperArm.rotation = Quaternion.AngleAxis(-right * 11f, axis) * rightUpperArm.rotation;
+    }
     private void Move(Vector3 horizontalVelocity, float dt)
     {
         if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -1.5f;

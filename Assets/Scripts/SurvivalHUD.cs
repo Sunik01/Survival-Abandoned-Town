@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>Compact survival status bars for the third-person HUD.</summary>
 public sealed class SurvivalHUD : MonoBehaviour
@@ -7,6 +8,7 @@ public sealed class SurvivalHUD : MonoBehaviour
     private GUIStyle titleStyle;
     private GUIStyle valueStyle;
     private GUIStyle deathStyle;
+    private GUIStyle restartStyle;
 
     private void Awake() => player = GetComponent<SurvivalPlayerController>();
 
@@ -34,6 +36,15 @@ public sealed class SurvivalHUD : MonoBehaviour
             GUI.color = Color.white;
             GUI.Label(new Rect(0, Screen.height * 0.4f, Screen.width, 70 * scale), "YOU HAVE FALLEN", deathStyle);
             GUI.Label(new Rect(0, Screen.height * 0.4f + 55 * scale, Screen.width, 35 * scale), "Restart the scene to try again", valueStyle);
+            float buttonWidth = 220f * scale;
+            float buttonHeight = 42f * scale;
+            Rect restartRect = new Rect((Screen.width - buttonWidth) * 0.5f,
+                Screen.height * 0.4f + 100f * scale, buttonWidth, buttonHeight);
+            if (GUI.Button(restartRect, "RESTART", restartStyle))
+            {
+                Time.timeScale = 1f;
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            }
         }
     }
 
@@ -66,5 +77,7 @@ public sealed class SurvivalHUD : MonoBehaviour
         valueStyle.normal.textColor = Color.white;
         deathStyle = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
         deathStyle.normal.textColor = new Color(0.88f, 0.2f, 0.14f);
+        restartStyle = new GUIStyle(GUI.skin.button) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+        restartStyle.normal.textColor = Color.white;
     }
 }

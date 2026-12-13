@@ -34,6 +34,11 @@ public sealed class SurvivalPlayerController : MonoBehaviour
     {
         if (amount <= 0f || IsDead) return;
         currentHealth = Mathf.Max(0f, currentHealth - amount);
+        if (currentHealth <= 0f)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
     }
 
     [Header("Look")]
@@ -223,6 +228,13 @@ public sealed class SurvivalPlayerController : MonoBehaviour
 
     private void HandleCursor()
     {
+        if (IsDead)
+        {
+            cursorReleased = true;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return;
+        }
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             cursorReleased = true;

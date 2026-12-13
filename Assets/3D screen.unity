@@ -315413,10 +315413,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e727ab18f8860cd45bc5326218b60fa0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ZombieChaser
-  visualRoot: {fileID: 0}
+  visualRoot: {fileID: 1668226650}
   detectionRange: 22
   chaseSpeed: 3.8
-  attackRange: 1.65
+  attackRange: 1.05
   attackDamage: 12
   attackInterval: 1.15
   turnSpeed: 8
@@ -499005,7 +499005,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 28467bea02e30f3448009673989a9e04, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: -0.83
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 28467bea02e30f3448009673989a9e04, type: 3}
       propertyPath: m_LocalPosition.z

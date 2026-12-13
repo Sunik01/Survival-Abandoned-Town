@@ -7,9 +7,10 @@ public sealed class ZombieChaser : MonoBehaviour
     [SerializeField] private Transform visualRoot;
     [SerializeField] private float detectionRange = 22f;
     [SerializeField] private float chaseSpeed = 3.8f;
-    [SerializeField] private float attackRange = 1.65f;
+    [SerializeField] private float attackRange = 1.05f;
     [SerializeField] private float attackDamage = 12f;
     [SerializeField] private float attackInterval = 1.15f;
+    [SerializeField] private float attackWindup = 0.27f;
     [SerializeField] private float turnSpeed = 8f;
     [SerializeField] private float gaitFrequency = 7f;
     [SerializeField] private float bobAmount = 0.045f;
@@ -21,9 +22,15 @@ public sealed class ZombieChaser : MonoBehaviour
     private SurvivalPlayerController target;
     private Vector3 visualStartPosition;
     private Quaternion visualStartRotation;
+    private Transform leftUpperArm;
+    private Transform rightUpperArm;
+    private Transform leftHand;
+    private Transform rightHand;
     private float attackTimer;
+    private float attackWindupTimer;
     private float gaitTime;
     private bool alerted;
+    private bool attackPending;
     private float verticalVelocity;
     private float blockedTime;
     private float jumpTimer;
@@ -36,9 +43,36 @@ public sealed class ZombieChaser : MonoBehaviour
         if (visualRoot != null)
         {
             animator = visualRoot.GetComponentInChildren<Animator>();
+            CacheAttackBones();
+            AlignVisualFeetToController();
             visualStartPosition = visualRoot.localPosition;
             visualStartRotation = visualRoot.localRotation;
         }
+    }
+
+    private void CacheAttackBones()
+    {
+        Transform[] bones = visualRoot.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < bones.Length; i++)
+        {
+            switch (bones[i].name)
+            {
+                case "DEF-upper_arm.L": if (leftUpperArm == null) leftUpperArm = bones[i]; break;
+                case "DEF-upper_arm.R": if (rightUpperArm == null) rightUpperArm = bones[i]; break;
+                case "DEF-hand.L": if (leftHand == null) leftHand = bones[i]; break;
+                case "DEF-hand.R": if (rightHand == null) rightHand = bones[i]; break;
+            }
+        }
+    }
+
+    private void AlignVisualFeetToController()
+    {
+        Renderer[] renderers = visualRoot.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0) return;
+        Bounds visualBounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) visualBounds.Encapsulate(renderers[i].bounds);
+        float correction = controller.bounds.min.y - visualBounds.min.y;
+        visualRoot.position += Vector3.up * correction;
     }
 
     private void Update()
@@ -46,15 +80,16 @@ public sealed class ZombieChaser : MonoBehaviour
         float dt = Time.deltaTime;
         jumpTimer -= dt;
         if (target == null) target = FindFirstObjectByType<SurvivalPlayerController>();
-        if (target == null || target.IsDead) { Animate(0f); ApplyGravity(dt); return; }
+        if (target == null || target.IsDead) { attackPending = false; Animate(0f); ApplyGravity(dt); return; }
         Vector3 toTarget = target.transform.position - transform.position;
         toTarget.y = 0f;
         float distance = toTarget.magnitude;
         alerted = alerted ? distance <= detectionRange * 1.25f : distance <= detectionRange;
-        if (!alerted) { Animate(0f); ApplyGravity(dt); return; }
+        if (!alerted) { attackPending = false; Animate(0f); ApplyGravity(dt); return; }
 
         if (distance > attackRange)
         {
+            attackPending = false;
             Vector3 direction = ChooseDirection(toTarget.normalized);
             if (direction.sqrMagnitude > 0.01f)
             {
@@ -77,18 +112,55 @@ public sealed class ZombieChaser : MonoBehaviour
                 Move(toTarget.normalized * chaseSpeed * .65f, dt);
                 Animate(0f);
             }
+            return;
         }
-        else
+
+        if (distance > .001f)
         {
-            Animate(0f);
-            attackTimer -= Time.deltaTime;
-            if (attackTimer <= 0f)
+            Quaternion face = Quaternion.LookRotation(toTarget.normalized, Vector3.up);
+            transform.rotation = Quaternion.Slerp(transform.rotation, face, turnSpeed * dt);
+        }
+        Animate(0f);
+        attackTimer -= dt;
+        if (attackPending)
+        {
+            attackWindupTimer -= dt;
+            if (attackWindupTimer <= 0f)
             {
-                target.TakeDamage(attackDamage);
-                attackTimer = attackInterval;
-                if (animator != null) animator.SetTrigger("Attack");
+                if (distance <= attackRange + .18f) target.TakeDamage(attackDamage);
+                attackPending = false;
             }
         }
+        else if (attackTimer <= 0f)
+        {
+            attackPending = true;
+            attackWindupTimer = attackWindup;
+            attackTimer = attackInterval;
+            if (animator != null) animator.SetTrigger("Attack");
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (animator == null || target == null || target.IsDead) return;
+        AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
+        if (!state.IsName("Attack")) return;
+
+        Vector3 contactPoint = target.transform.position + Vector3.up * .95f;
+        Transform arm = null;
+        Transform hand = null;
+        float leftDistance = leftUpperArm != null && leftHand != null ? Vector3.Distance(leftHand.position, contactPoint) : float.MaxValue;
+        float rightDistance = rightUpperArm != null && rightHand != null ? Vector3.Distance(rightHand.position, contactPoint) : float.MaxValue;
+        if (leftDistance <= rightDistance) { arm = leftUpperArm; hand = leftHand; }
+        else { arm = rightUpperArm; hand = rightHand; }
+        if (arm == null || hand == null) return;
+
+        Vector3 currentReach = hand.position - arm.position;
+        Vector3 desiredReach = contactPoint - arm.position;
+        if (currentReach.sqrMagnitude < .0001f || desiredReach.sqrMagnitude < .0001f) return;
+        Quaternion aimedRotation = Quaternion.FromToRotation(currentReach, desiredReach) * arm.rotation;
+        float swing = Mathf.Sin(Mathf.Clamp01(state.normalizedTime) * Mathf.PI);
+        arm.rotation = Quaternion.Slerp(arm.rotation, aimedRotation, swing * .95f);
     }
 
     private void Move(Vector3 horizontalVelocity, float dt)

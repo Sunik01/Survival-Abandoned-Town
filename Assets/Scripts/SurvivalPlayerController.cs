@@ -45,6 +45,12 @@ public sealed class SurvivalPlayerController : MonoBehaviour
     [SerializeField] private float mouseSensitivity = 2.2f;
     [SerializeField] private float minimumPitch = -35f;
     [SerializeField] private float maximumPitch = 70f;
+    [SerializeField] private float minimumCameraDistance = 2.2f;
+    [SerializeField] private float maximumCameraDistance = 8f;
+    [SerializeField] private float zoomSensitivity = 6f;
+    [SerializeField] private float zoomSharpness = 12f;
+    private Camera playerCamera;
+    private float targetCameraDistance;
     public Transform cameraPivot;
 
     [Header("Stance")]
@@ -87,6 +93,10 @@ public sealed class SurvivalPlayerController : MonoBehaviour
             cameraPivot = pivot.transform;
             cameraPivot.localPosition = Vector3.up * 1.55f;
         }
+        playerCamera = cameraPivot.GetComponentInChildren<Camera>(true);
+        targetCameraDistance = playerCamera != null
+            ? Mathf.Clamp(Mathf.Abs(playerCamera.transform.localPosition.z), minimumCameraDistance, maximumCameraDistance)
+            : 4.2f;
         if (visualRoot == null)
         {
             var visuals = new GameObject("Survivor Visual");
@@ -104,6 +114,7 @@ public sealed class SurvivalPlayerController : MonoBehaviour
     {
         HandleCursor();
         ReadLook();
+        HandleCameraZoom();
         ReadMovement();
         UpdateStance();
         AnimateLimbs();
@@ -117,6 +128,20 @@ public sealed class SurvivalPlayerController : MonoBehaviour
         pitch = Mathf.Clamp(pitch, minimumPitch, maximumPitch);
         transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+    }
+
+    private void HandleCameraZoom()
+    {
+        if (playerCamera == null || cameraPivot == null || cursorReleased || IsDead) return;
+        float scroll = Input.GetAxisRaw("Mouse ScrollWheel");
+        if (Mathf.Abs(scroll) > 0.001f)
+            targetCameraDistance = Mathf.Clamp(targetCameraDistance - scroll * zoomSensitivity,
+                minimumCameraDistance, maximumCameraDistance);
+
+        Vector3 localPosition = playerCamera.transform.localPosition;
+        localPosition.z = Mathf.Lerp(localPosition.z, -targetCameraDistance,
+            1f - Mathf.Exp(-zoomSharpness * Time.deltaTime));
+        playerCamera.transform.localPosition = localPosition;
     }
 
     private void ReadMovement()

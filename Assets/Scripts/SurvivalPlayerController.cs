@@ -23,17 +23,23 @@ public sealed class SurvivalPlayerController : MonoBehaviour
     private float currentHealth = 100f;
     private float currentStamina = 100f;
     private float staminaRecoveryTimer;
+    private float damageFlashUntil;
+    private const float DamageFlashDuration = 0.38f;
     public float CurrentHealth => currentHealth;
     public float MaxHealth => maxHealth;
     public float CurrentStamina => currentStamina;
     public float MaxStamina => maxStamina;
     public bool IsDead => currentHealth <= 0f;
     public bool IsSprinting { get; private set; }
+    public float DamageFlash01 => damageFlashUntil > Time.unscaledTime
+        ? Mathf.Clamp01((damageFlashUntil - Time.unscaledTime) / DamageFlashDuration)
+        : 0f;
 
     public void TakeDamage(float amount)
     {
         if (amount <= 0f || IsDead) return;
         currentHealth = Mathf.Max(0f, currentHealth - amount);
+        damageFlashUntil = Time.unscaledTime + DamageFlashDuration;
         if (currentHealth <= 0f)
         {
             Cursor.lockState = CursorLockMode.None;

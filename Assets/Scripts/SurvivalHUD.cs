@@ -9,13 +9,24 @@ public sealed class SurvivalHUD : MonoBehaviour
     private GUIStyle valueStyle;
     private GUIStyle deathStyle;
     private GUIStyle restartStyle;
+    private Texture2D dangerVignette;
 
-    private void Awake() => player = GetComponent<SurvivalPlayerController>();
+    private void Awake()
+    {
+        player = GetComponent<SurvivalPlayerController>();
+        dangerVignette = CreateDangerVignette();
+    }
+
+    private void OnDestroy()
+    {
+        if (dangerVignette != null) Destroy(dangerVignette);
+    }
 
     private void OnGUI()
     {
         if (player == null) return;
         EnsureStyles();
+        DrawScreenFeedback();
         float scale = Mathf.Clamp(Screen.width / 1440f, 0.8f, 1.2f);
         float x = 22f * scale;
         float y = 22f * scale;
@@ -48,6 +59,53 @@ public sealed class SurvivalHUD : MonoBehaviour
         }
     }
 
+    private void DrawScreenFeedback()
+    {
+        if (player.IsDead) return;
+        float hit = player.DamageFlash01;
+        float healthRatio = player.CurrentHealth / player.MaxHealth;
+        float danger = healthRatio < 0.2f
+            ? Mathf.Lerp(0.52f, 0.82f, (Mathf.Sin(Time.unscaledTime * 5f) + 1f) * 0.5f)
+            : 0f;
+        if (hit > 0f)
+        {
+            DrawPanel(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0.76f, 0.015f, 0.01f, 0.24f * hit));
+            danger = Mathf.Max(danger, 0.62f * hit);
+        }
+        if (danger > 0f && dangerVignette != null)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, danger);
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), dangerVignette, ScaleMode.StretchToFill);
+            GUI.color = old;
+        }
+    }
+
+    private static Texture2D CreateDangerVignette()
+    {
+        const int size = 128;
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        texture.name = "Low Health Red Vignette";
+        texture.hideFlags = HideFlags.HideAndDontSave;
+        texture.wrapMode = TextureWrapMode.Clamp;
+        texture.filterMode = FilterMode.Bilinear;
+        var pixels = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float u = x / (size - 1f);
+                float v = y / (size - 1f);
+                float edge = Mathf.Min(Mathf.Min(u, 1f - u), Mathf.Min(v, 1f - v));
+                float strength = 1f - Mathf.SmoothStep(0.015f, 0.24f, edge);
+                float alpha = Mathf.Pow(strength, 1.8f) * 0.92f;
+                pixels[y * size + x] = new Color(0.72f, 0.012f, 0.008f, alpha);
+            }
+        }
+        texture.SetPixels(pixels);
+        texture.Apply(false, true);
+        return texture;
+    }
     private void DrawBar(float x, float y, float width, float height, string label, float ratio,
                          Color fill, float current, float max, float scale)
     {

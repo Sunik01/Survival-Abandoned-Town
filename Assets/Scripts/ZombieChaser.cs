@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>Procedural chase AI for the unrigged NewZom mesh.</summary>
+/// <summary>Chases the survivor and drives the zombie's rigged animation controller.</summary>
 [RequireComponent(typeof(CharacterController))]
 public sealed class ZombieChaser : MonoBehaviour
 {
@@ -13,13 +13,20 @@ public sealed class ZombieChaser : MonoBehaviour
     [SerializeField] private float turnSpeed = 8f;
     [SerializeField] private float gaitFrequency = 7f;
     [SerializeField] private float bobAmount = 0.045f;
+    [SerializeField] private float gravity = -20f;
+    [SerializeField] private float jumpHeight = 1.05f;
+    [SerializeField] private float obstacleJumpCooldown = 1.5f;
     private CharacterController controller;
+    private Animator animator;
     private SurvivalPlayerController target;
     private Vector3 visualStartPosition;
     private Quaternion visualStartRotation;
     private float attackTimer;
     private float gaitTime;
     private bool alerted;
+    private float verticalVelocity;
+    private float blockedTime;
+    private float jumpTimer;
     public bool IsAlerted => alerted;
 
     private void Awake()
@@ -28,6 +35,7 @@ public sealed class ZombieChaser : MonoBehaviour
         if (visualRoot == null && transform.childCount > 0) visualRoot = transform.GetChild(0);
         if (visualRoot != null)
         {
+            animator = visualRoot.GetComponentInChildren<Animator>();
             visualStartPosition = visualRoot.localPosition;
             visualStartRotation = visualRoot.localRotation;
         }
@@ -35,25 +43,40 @@ public sealed class ZombieChaser : MonoBehaviour
 
     private void Update()
     {
+        float dt = Time.deltaTime;
+        jumpTimer -= dt;
         if (target == null) target = FindFirstObjectByType<SurvivalPlayerController>();
-        if (target == null || target.IsDead) { Animate(0f); return; }
+        if (target == null || target.IsDead) { Animate(0f); ApplyGravity(dt); return; }
         Vector3 toTarget = target.transform.position - transform.position;
         toTarget.y = 0f;
         float distance = toTarget.magnitude;
         alerted = alerted ? distance <= detectionRange * 1.25f : distance <= detectionRange;
-        if (!alerted) { Animate(0f); return; }
+        if (!alerted) { Animate(0f); ApplyGravity(dt); return; }
 
         if (distance > attackRange)
         {
             Vector3 direction = ChooseDirection(toTarget.normalized);
             if (direction.sqrMagnitude > 0.01f)
             {
+                blockedTime = 0f;
                 Quaternion face = Quaternion.LookRotation(direction, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, face, turnSpeed * Time.deltaTime);
-                controller.SimpleMove(direction * chaseSpeed);
+                Move(direction * chaseSpeed, dt);
                 Animate(1f);
             }
-            else Animate(0f);
+            else
+            {
+                blockedTime += dt;
+                if (controller.isGrounded && blockedTime > .18f && jumpTimer <= 0f)
+                {
+                    verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                    jumpTimer = obstacleJumpCooldown;
+                    blockedTime = 0f;
+                    if (animator != null) animator.SetTrigger("Jump");
+                }
+                Move(toTarget.normalized * chaseSpeed * .65f, dt);
+                Animate(0f);
+            }
         }
         else
         {
@@ -63,8 +86,21 @@ public sealed class ZombieChaser : MonoBehaviour
             {
                 target.TakeDamage(attackDamage);
                 attackTimer = attackInterval;
+                if (animator != null) animator.SetTrigger("Attack");
             }
         }
+    }
+
+    private void Move(Vector3 horizontalVelocity, float dt)
+    {
+        if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -1.5f;
+        verticalVelocity += gravity * dt;
+        controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * dt);
+    }
+
+    private void ApplyGravity(float dt)
+    {
+        Move(Vector3.zero, dt);
     }
 
     private Vector3 ChooseDirection(Vector3 desired)
@@ -93,6 +129,11 @@ public sealed class ZombieChaser : MonoBehaviour
     private void Animate(float movement)
     {
         if (visualRoot == null) return;
+        if (animator != null)
+        {
+            animator.SetFloat("Speed", movement, .12f, Time.deltaTime);
+            return;
+        }
         gaitTime += Time.deltaTime * gaitFrequency * (movement > 0f ? 1f : 0.32f);
         float blend = 1f - Mathf.Exp(-8f * Time.deltaTime);
         Vector3 pos = visualStartPosition + Vector3.up * (Mathf.Abs(Mathf.Sin(gaitTime)) * bobAmount * movement);

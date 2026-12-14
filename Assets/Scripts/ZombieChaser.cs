@@ -7,10 +7,9 @@ public sealed class ZombieChaser : MonoBehaviour
     [SerializeField] private Transform visualRoot;
     [SerializeField] private float detectionRange = 22f;
     [SerializeField] private float chaseSpeed = 4.2f;
-    [SerializeField] private float attackRange = 1.3f;
+    [SerializeField] private float attackRange = 1.45f;
     [SerializeField] private float attackDamage = 12f;
-    [SerializeField] private float attackInterval = 0.82f;
-    [SerializeField] private float attackWindup = 0.12f;
+    [SerializeField] private float attackInterval = 0.65f;
     [SerializeField] private float turnSpeed = 8f;
     [SerializeField] private float gaitFrequency = 7f;
     [SerializeField] private float bobAmount = 0.045f;
@@ -31,10 +30,8 @@ public sealed class ZombieChaser : MonoBehaviour
     private Transform leftHand;
     private Transform rightHand;
     private float attackTimer;
-    private float attackWindupTimer;
     private float gaitTime;
     private bool alerted;
-    private bool attackPending;
     private float verticalVelocity;
     private float blockedTime;
     private float jumpTimer;
@@ -87,17 +84,17 @@ public sealed class ZombieChaser : MonoBehaviour
     {
         float dt = Time.deltaTime;
         jumpTimer -= dt;
+        attackTimer -= dt;
         if (target == null) target = FindFirstObjectByType<SurvivalPlayerController>();
-        if (target == null || target.IsDead) { attackPending = false; Animate(0f); ApplyGravity(dt); return; }
+        if (target == null || target.IsDead) { Animate(0f); ApplyGravity(dt); return; }
         Vector3 toTarget = target.transform.position - transform.position;
         toTarget.y = 0f;
         float distance = toTarget.magnitude;
         alerted = alerted ? distance <= detectionRange * 1.25f : distance <= detectionRange;
-        if (!alerted) { attackPending = false; Animate(0f); ApplyGravity(dt); return; }
+        if (!alerted) { Animate(0f); ApplyGravity(dt); return; }
 
         if (distance > attackRange)
         {
-            attackPending = false;
             Vector3 direction = ChooseDirection(toTarget.normalized);
             if (direction.sqrMagnitude > 0.01f)
             {
@@ -129,21 +126,10 @@ public sealed class ZombieChaser : MonoBehaviour
             transform.rotation = Quaternion.Slerp(transform.rotation, face, turnSpeed * dt);
         }
         Animate(0f);
-        attackTimer -= dt;
-        if (attackPending)
+        if (attackTimer <= 0f)
         {
-            attackWindupTimer -= dt;
-            if (attackWindupTimer <= 0f)
-            {
-                if (distance <= attackRange + .25f) target.TakeDamage(attackDamage);
-                attackPending = false;
-            }
-        }
-        else if (attackTimer <= 0f)
-        {
-            attackPending = true;
-            attackWindupTimer = attackWindup;
             attackTimer = attackInterval;
+            target.TakeDamage(attackDamage);
             if (animator != null) animator.SetTrigger("Attack");
         }
     }

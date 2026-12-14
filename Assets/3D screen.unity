@@ -315416,9 +315416,9 @@ MonoBehaviour:
   visualRoot: {fileID: 1668226650}
   detectionRange: 22
   chaseSpeed: 4.2
-  attackRange: 1.3
+  attackRange: 1.45
   attackDamage: 12
-  attackInterval: 0.82
+  attackInterval: 0.65
   turnSpeed: 8
   gaitFrequency: 7
   bobAmount: 0.045

@@ -81,6 +81,24 @@ public sealed class SurvivalPlayerController : MonoBehaviour
     private Quaternion rightArmRest;
     private Quaternion leftLegRest;
     private Quaternion rightLegRest;
+    private Transform heldKnife;
+    private Transform sheathedKnife;
+    private Transform knifeSheath;
+    private Material knifeSteel;
+    private Material knifeHandle;
+    private Material knifeLeather;
+    private bool knifeDrawn;
+    private bool knifeTransitioning;
+    private bool knifeTransitionDraw;
+    private bool knifeHitApplied;
+    private float knifeTransitionTime;
+    private float knifeAttackTime;
+    private float knifeAttackCooldown;
+    private const float KnifeTransitionDuration = 0.38f;
+    private const float KnifeAttackDuration = 0.48f;
+    private const float KnifeAttackCooldown = 0.62f;
+    private const float KnifeDamage = 35f;
+    public bool KnifeDrawn => knifeDrawn;
 
     private enum Stance { Standing, Crouching, Crawling }
     private Stance currentStance = Stance.Standing;
@@ -113,6 +131,7 @@ public sealed class SurvivalPlayerController : MonoBehaviour
         rightArmRest = rightArm != null ? rightArm.localRotation : Quaternion.identity;
         leftLegRest = leftLeg != null ? leftLeg.localRotation : Quaternion.identity;
         rightLegRest = rightLeg != null ? rightLeg.localRotation : Quaternion.identity;
+        BuildKnife();
         LockCursor();
     }
 
@@ -124,6 +143,203 @@ public sealed class SurvivalPlayerController : MonoBehaviour
         ReadMovement();
         UpdateStance();
         AnimateLimbs();
+        UpdateKnife();
+    }
+
+    private void BuildKnife()
+    {
+        if (visualRoot == null || rightArm == null) return;
+        knifeSteel = CreateKnifeMaterial(new Color(0.68f, 0.73f, 0.76f), 0.72f);
+        knifeHandle = CreateKnifeMaterial(new Color(0.18f, 0.075f, 0.035f), 0.05f);
+        knifeLeather = CreateKnifeMaterial(new Color(0.12f, 0.065f, 0.035f), 0f);
+
+        knifeSheath = new GameObject("Waist Knife Sheath").transform;
+        knifeSheath.SetParent(visualRoot, false);
+        knifeSheath.localPosition = new Vector3(0.32f, 0.82f, -0.04f);
+        knifeSheath.localRotation = Quaternion.Euler(0f, 0f, -22f);
+        CreateKnifePart("Leather Scabbard", PrimitiveType.Cube, knifeSheath,
+            new Vector3(0f, -0.015f, 0f), new Vector3(0.14f, 0.38f, 0.11f), knifeLeather);
+        CreateKnifePart("Scabbard Belt Loop", PrimitiveType.Cube, knifeSheath,
+            new Vector3(0f, 0.12f, -0.055f), new Vector3(0.19f, 0.07f, 0.035f), knifeHandle);
+
+        sheathedKnife = CreateKnifeModel("Sheathed Knife", knifeSheath);
+        sheathedKnife.localPosition = new Vector3(0f, 0.015f, 0.062f);
+        sheathedKnife.localRotation = Quaternion.identity;
+        heldKnife = CreateKnifeModel("Held Knife", visualRoot);
+        heldKnife.gameObject.SetActive(false);
+    }
+
+    private Material CreateKnifeMaterial(Color color, float metallic)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        Material material = new Material(shader);
+        material.color = color;
+        if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
+        return material;
+    }
+
+    private Transform CreateKnifeModel(string objectName, Transform parent)
+    {
+        Transform root = new GameObject(objectName).transform;
+        root.SetParent(parent, false);
+        CreateKnifePart("Knife Grip", PrimitiveType.Cylinder, root,
+            new Vector3(0f, -0.085f, 0f), new Vector3(0.045f, 0.095f, 0.045f), knifeHandle);
+        CreateKnifePart("Cross Guard", PrimitiveType.Cube, root,
+            new Vector3(0f, 0.015f, 0f), new Vector3(0.13f, 0.035f, 0.055f), knifeSteel);
+        CreateKnifePart("Grip Pommel", PrimitiveType.Cylinder, root,
+            new Vector3(0f, -0.18f, 0f), new Vector3(0.05f, 0.025f, 0.05f), knifeSteel);
+        CreateKnifePart("Grip Wrap", PrimitiveType.Cube, root,
+            new Vector3(0f, -0.085f, 0.024f), new Vector3(0.035f, 0.13f, 0.012f), knifeLeather);
+        CreateKnifeBlade(root);
+        return root;
+    }
+
+    private void CreateKnifeBlade(Transform parent)
+    {
+        GameObject blade = new GameObject("Tapered Steel Blade");
+        blade.transform.SetParent(parent, false);
+        Mesh mesh = new Mesh { name = "Low Poly Knife Blade" };
+        mesh.vertices = new[]
+        {
+            new Vector3(-0.044f, 0.025f, -0.012f), new Vector3(0.044f, 0.025f, -0.012f),
+            new Vector3(-0.029f, 0.31f, -0.008f), new Vector3(0.029f, 0.31f, -0.008f),
+            new Vector3(0f, 0.45f, 0f),
+            new Vector3(-0.044f, 0.025f, 0.012f), new Vector3(0.044f, 0.025f, 0.012f),
+            new Vector3(-0.029f, 0.31f, 0.008f), new Vector3(0.029f, 0.31f, 0.008f)
+        };
+        mesh.triangles = new[]
+        {
+            0,2,3, 0,3,1, 2,4,3, 5,6,7, 6,8,7, 7,8,4,
+            0,5,2, 5,7,2, 1,3,6, 6,3,8, 2,7,4, 3,4,8,
+            0,1,5, 1,6,5
+        };
+        mesh.RecalculateNormals();
+        blade.AddComponent<MeshFilter>().sharedMesh = mesh;
+        blade.AddComponent<MeshRenderer>().sharedMaterial = knifeSteel;
+    }
+
+    private static Transform CreateKnifePart(string partName, PrimitiveType shape, Transform parent,
+                                              Vector3 localPosition, Vector3 localScale, Material material)
+    {
+        GameObject part = GameObject.CreatePrimitive(shape);
+        part.name = partName;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localScale = localScale;
+        part.GetComponent<Renderer>().sharedMaterial = material;
+        Collider collider = part.GetComponent<Collider>();
+        if (collider != null) Destroy(collider);
+        return part.transform;
+    }
+
+    private void UpdateKnife()
+    {
+        if (heldKnife == null || IsDead) return;
+        float dt = Time.deltaTime;
+        knifeAttackCooldown = Mathf.Max(0f, knifeAttackCooldown - dt);
+        if (Input.GetKeyDown(KeyCode.Alpha1) && !knifeTransitioning && knifeAttackTime <= 0f)
+        {
+            knifeTransitioning = true;
+            knifeTransitionDraw = !knifeDrawn;
+            knifeTransitionTime = 0f;
+            if (knifeTransitionDraw) heldKnife.gameObject.SetActive(true);
+        }
+        if (Input.GetMouseButtonDown(0) && knifeDrawn && !knifeTransitioning &&
+            knifeAttackTime <= 0f && knifeAttackCooldown <= 0f)
+        {
+            knifeAttackTime = KnifeAttackDuration;
+            knifeAttackCooldown = KnifeAttackCooldown;
+            knifeHitApplied = false;
+        }
+
+        if (knifeTransitioning)
+        {
+            knifeTransitionTime += dt;
+            float t = Mathf.Clamp01(knifeTransitionTime / KnifeTransitionDuration);
+            float eased = t * t * (3f - 2f * t);
+            Vector3 hipPosition = knifeSheath.TransformPoint(new Vector3(0f, 0.015f, 0.062f));
+            Quaternion hipRotation = knifeSheath.rotation;
+            Vector3 handPosition = rightArm.TransformPoint(new Vector3(0f, -0.60f, 0.35f));
+            Quaternion handRotation = rightArm.rotation * Quaternion.Euler(90f, 0f, 0f);
+            float move = knifeTransitionDraw ? eased : 1f - eased;
+            heldKnife.SetPositionAndRotation(Vector3.Lerp(hipPosition, handPosition, move),
+                                             Quaternion.Slerp(hipRotation, handRotation, move));
+            float armLift = Mathf.Sin(t * Mathf.PI) * 42f;
+            rightArm.localRotation = rightArmRest * Quaternion.Euler(-armLift, 0f, 0f);
+            if (t >= 1f)
+            {
+                knifeTransitioning = false;
+                knifeDrawn = knifeTransitionDraw;
+                heldKnife.gameObject.SetActive(knifeDrawn);
+                if (sheathedKnife != null) sheathedKnife.gameObject.SetActive(!knifeDrawn);
+            }
+            return;
+        }
+
+        if (knifeAttackTime > 0f)
+        {
+            knifeAttackTime = Mathf.Max(0f, knifeAttackTime - dt);
+            float t = 1f - knifeAttackTime / KnifeAttackDuration;
+            float pitch = t < 0.32f ? Mathf.Lerp(-48f, -72f, t / 0.32f) :
+                          t < 0.68f ? Mathf.Lerp(-72f, 52f, (t - 0.32f) / 0.36f) :
+                                      Mathf.Lerp(52f, 0f, (t - 0.68f) / 0.32f);
+            rightArm.localRotation = rightArmRest * Quaternion.Euler(pitch, 0f, 0f);
+            if (!knifeHitApplied && t >= 0.48f)
+            {
+                knifeHitApplied = true;
+                HitZombieWithKnife();
+            }
+            if (heldKnife != null)
+            {
+                heldKnife.SetPositionAndRotation(rightArm.TransformPoint(new Vector3(0f, -0.60f, 0.35f)),
+                    rightArm.rotation * Quaternion.Euler(90f, 0f, 0f));
+            }
+        }
+        else if (knifeDrawn)
+        {
+            rightArm.localRotation = Quaternion.Slerp(rightArm.localRotation,
+                rightArmRest * Quaternion.Euler(-18f, 0f, 0f), 1f - Mathf.Exp(-10f * dt));
+            heldKnife.SetPositionAndRotation(rightArm.TransformPoint(new Vector3(0f, -0.60f, 0.35f)),
+                rightArm.rotation * Quaternion.Euler(90f, 0f, 0f));
+        }
+    }
+
+    private void HitZombieWithKnife()
+    {
+        Vector3 center = transform.position + transform.forward * 0.82f + Vector3.up * 0.92f;
+        Collider[] hits = Physics.OverlapSphere(center, 1.12f, Physics.DefaultRaycastLayers,
+                                                QueryTriggerInteraction.Collide);
+        ZombieChaser closest = null;
+        float closestDistance = float.MaxValue;
+        for (int i = 0; i < hits.Length; i++)
+        {
+            ZombieChaser zombie = hits[i].GetComponentInParent<ZombieChaser>();
+            if (zombie == null) continue;
+            Vector3 toZombie = zombie.transform.position - transform.position;
+            toZombie.y = 0f;
+            if (toZombie.sqrMagnitude > 0.01f && Vector3.Dot(transform.forward, toZombie.normalized) < -0.15f) continue;
+            float distance = toZombie.sqrMagnitude;
+            if (distance < closestDistance) { closest = zombie; closestDistance = distance; }
+        }
+        if (closest != null) closest.TakeDamage(KnifeDamage);
+    }
+
+    private void OnDestroy()
+    {
+        DestroyKnifeMeshes(heldKnife);
+        DestroyKnifeMeshes(sheathedKnife);
+        if (knifeSteel != null) Destroy(knifeSteel);
+        if (knifeHandle != null) Destroy(knifeHandle);
+        if (knifeLeather != null) Destroy(knifeLeather);
+    }
+
+    private static void DestroyKnifeMeshes(Transform knifeRoot)
+    {
+        if (knifeRoot == null) return;
+        MeshFilter[] filters = knifeRoot.GetComponentsInChildren<MeshFilter>(true);
+        for (int i = 0; i < filters.Length; i++)
+            if (filters[i].sharedMesh != null) Destroy(filters[i].sharedMesh);
     }
 
     private void ReadLook()

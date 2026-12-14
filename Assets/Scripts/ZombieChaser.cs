@@ -16,6 +16,7 @@ public sealed class ZombieChaser : MonoBehaviour
     [SerializeField] private float gravity = -20f;
     [SerializeField] private float jumpHeight = 1.05f;
     [SerializeField] private float obstacleJumpCooldown = 1.5f;
+    [SerializeField] private float maxHealth = 90f;
     private CharacterController controller;
     private Animator animator;
     private SurvivalPlayerController target;
@@ -35,11 +36,15 @@ public sealed class ZombieChaser : MonoBehaviour
     private float verticalVelocity;
     private float blockedTime;
     private float jumpTimer;
+    private float currentHealth;
+    private bool dead;
     public bool IsAlerted => alerted;
+    public float CurrentHealth => currentHealth;
 
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
+        currentHealth = maxHealth;
         if (visualRoot == null && transform.childCount > 0) visualRoot = transform.GetChild(0);
         if (visualRoot != null)
         {
@@ -48,6 +53,18 @@ public sealed class ZombieChaser : MonoBehaviour
             AlignVisualFeetToController();
             visualStartPosition = visualRoot.localPosition;
             visualStartRotation = visualRoot.localRotation;
+        }
+    }
+
+    public void TakeDamage(float amount)
+    {
+        if (dead || amount <= 0f) return;
+        currentHealth = Mathf.Max(0f, currentHealth - amount);
+        if (currentHealth <= 0f)
+        {
+            dead = true;
+            controller.enabled = false;
+            Destroy(gameObject);
         }
     }
 

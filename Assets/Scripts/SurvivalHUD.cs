@@ -40,6 +40,15 @@ public sealed class SurvivalHUD : MonoBehaviour
         DrawBar(x + 14 * scale, y + 68 * scale, width - 28 * scale, 17 * scale,
                 "STAMINA", player.CurrentStamina / player.MaxStamina, new Color(0.78f, 0.65f, 0.24f),
                 player.CurrentStamina, player.MaxStamina, scale);
+        if (!player.IsDead)
+        {
+            float hintWidth = 336f * scale;
+            float hintHeight = 34f * scale;
+            Rect hint = new Rect(Screen.width - hintWidth - 22f * scale, 22f * scale, hintWidth, hintHeight);
+            DrawPanel(hint, new Color(0.035f, 0.05f, 0.055f, 0.82f));
+            GUI.Label(new Rect(hint.x + 8f * scale, hint.y + 4f * scale, hint.width - 16f * scale, hint.height - 8f * scale),
+                player.KnifeDrawn ? "KNIFE READY  |  LMB: SLASH  |  1: STOW" : "KNIFE STOWED  |  PRESS 1 TO DRAW", valueStyle);
+        }
         if (player.IsDead)
         {
             GUI.color = new Color(0f, 0f, 0f, 0.68f);

@@ -131,8 +131,26 @@ public sealed class SurvivalPlayerController : MonoBehaviour
         rightArmRest = rightArm != null ? rightArm.localRotation : Quaternion.identity;
         leftLegRest = leftLeg != null ? leftLeg.localRotation : Quaternion.identity;
         rightLegRest = rightLeg != null ? rightLeg.localRotation : Quaternion.identity;
+        AttachHandToArm("Left Hand", leftArm);
+        AttachHandToArm("Right Hand", rightArm);
         BuildKnife();
         LockCursor();
+    }
+
+    private void AttachHandToArm(string handName, Transform arm)
+    {
+        if (arm == null || visualRoot == null) return;
+        Transform hand = visualRoot.Find(handName);
+        if (hand == null) return;
+        Vector3 handScale = hand.localScale;
+        hand.SetParent(arm, false);
+        float side = handName.StartsWith("Left") ? -1f : 1f;
+        hand.localPosition = new Vector3(side * 0.18f, -1.10f, 0.09f);
+        hand.localRotation = Quaternion.identity;
+        Vector3 armScale = arm.localScale;
+        hand.localScale = new Vector3(handScale.x / Mathf.Max(0.001f, armScale.x),
+                                      handScale.y / Mathf.Max(0.001f, armScale.y),
+                                      handScale.z / Mathf.Max(0.001f, armScale.z));
     }
 
     private void Update()
@@ -267,7 +285,7 @@ public sealed class SurvivalPlayerController : MonoBehaviour
             float eased = t * t * (3f - 2f * t);
             Vector3 hipPosition = knifeSheath.TransformPoint(new Vector3(0f, 0.015f, 0.062f));
             Quaternion hipRotation = knifeSheath.rotation;
-            Vector3 handPosition = rightArm.TransformPoint(new Vector3(0f, -0.60f, 0.35f));
+            Vector3 handPosition = rightArm.TransformPoint(new Vector3(0.18f, -1.05f, 0.30f));
             Quaternion handRotation = rightArm.rotation * KnifeHandLocalRotation;
             float move = knifeTransitionDraw ? eased : 1f - eased;
             heldKnife.SetPositionAndRotation(Vector3.Lerp(hipPosition, handPosition, move),
@@ -313,7 +331,7 @@ public sealed class SurvivalPlayerController : MonoBehaviour
     private void AttachKnifeToHand()
     {
         heldKnife.SetParent(rightArm, false);
-        heldKnife.localPosition = new Vector3(0f, -0.60f, 0.35f);
+        heldKnife.localPosition = new Vector3(0.18f, -1.05f, 0.30f);
         heldKnife.localRotation = KnifeHandLocalRotation;
         Vector3 scale = rightArm.localScale;
         heldKnife.localScale = new Vector3(1f / Mathf.Max(0.001f, scale.x),

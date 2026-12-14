@@ -42,12 +42,15 @@ public sealed class SurvivalHUD : MonoBehaviour
                 player.CurrentStamina, player.MaxStamina, scale);
         if (!player.IsDead)
         {
-            float hintWidth = 336f * scale;
-            float hintHeight = 34f * scale;
-            Rect hint = new Rect(Screen.width - hintWidth - 22f * scale, 22f * scale, hintWidth, hintHeight);
+            float hintWidth = 226f * scale;
+            float hintHeight = 72f * scale;
+            Rect hint = new Rect(Screen.width - hintWidth - 22f * scale,
+                                 (Screen.height - hintHeight) * 0.5f, hintWidth, hintHeight);
             DrawPanel(hint, new Color(0.035f, 0.05f, 0.055f, 0.82f));
-            GUI.Label(new Rect(hint.x + 8f * scale, hint.y + 4f * scale, hint.width - 16f * scale, hint.height - 8f * scale),
-                player.KnifeDrawn ? "KNIFE READY  |  LMB: SLASH  |  1: STOW" : "KNIFE STOWED  |  PRESS 1 TO DRAW", valueStyle);
+            GUI.Label(new Rect(hint.x + 8f * scale, hint.y + 7f * scale, hint.width - 16f * scale, 25f * scale),
+                player.KnifeDrawn ? "HELD ITEM: KNIFE" : "HELD ITEM: NONE", titleStyle);
+            GUI.Label(new Rect(hint.x + 8f * scale, hint.y + 34f * scale, hint.width - 16f * scale, 28f * scale),
+                player.KnifeDrawn ? "LMB: ATTACK  |  1: HOLSTER" : "1: DRAW KNIFE", valueStyle);
         }
         if (player.IsDead)
         {

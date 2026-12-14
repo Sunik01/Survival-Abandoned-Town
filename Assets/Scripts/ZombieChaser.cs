@@ -6,11 +6,11 @@ public sealed class ZombieChaser : MonoBehaviour
 {
     [SerializeField] private Transform visualRoot;
     [SerializeField] private float detectionRange = 22f;
-    [SerializeField] private float chaseSpeed = 3.8f;
-    [SerializeField] private float attackRange = 1.05f;
+    [SerializeField] private float chaseSpeed = 4.2f;
+    [SerializeField] private float attackRange = 1.3f;
     [SerializeField] private float attackDamage = 12f;
-    [SerializeField] private float attackInterval = 1.15f;
-    [SerializeField] private float attackWindup = 0.27f;
+    [SerializeField] private float attackInterval = 0.82f;
+    [SerializeField] private float attackWindup = 0.12f;
     [SerializeField] private float turnSpeed = 8f;
     [SerializeField] private float gaitFrequency = 7f;
     [SerializeField] private float bobAmount = 0.045f;
@@ -135,7 +135,7 @@ public sealed class ZombieChaser : MonoBehaviour
             attackWindupTimer -= dt;
             if (attackWindupTimer <= 0f)
             {
-                if (distance <= attackRange + .18f) target.TakeDamage(attackDamage);
+                if (distance <= attackRange + .25f) target.TakeDamage(attackDamage);
                 attackPending = false;
             }
         }

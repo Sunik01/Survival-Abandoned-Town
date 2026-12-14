@@ -17980,7 +17980,7 @@ Transform:
   m_GameObject: {fileID: 68740222}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 11, y: 2.35, z: -290.09}
+  m_LocalPosition: {x: 11, y: 2.35, z: -290.12}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -17996,7 +17996,7 @@ TextMesh:
   m_GameObject: {fileID: 68740222}
   m_Text: SOUTH ROAD
   m_OffsetZ: 0
-  m_CharacterSize: 0.17
+  m_CharacterSize: 0.14
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 1
@@ -43511,7 +43511,7 @@ Transform:
   m_GameObject: {fileID: 152462910}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 4.2, z: 21.7}
+  m_LocalPosition: {x: 0, y: 4.2, z: 21.68}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -43527,7 +43527,7 @@ TextMesh:
   m_GameObject: {fileID: 152462910}
   m_Text: EVACUATION ZONE  -  04
   m_OffsetZ: 0
-  m_CharacterSize: 0.105
+  m_CharacterSize: 0.07
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 1
@@ -83912,7 +83912,7 @@ Transform:
   m_GameObject: {fileID: 287251804}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -20, y: 5, z: 118.9152}
+  m_LocalPosition: {x: -20, y: 5, z: 118.88}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -83928,7 +83928,7 @@ TextMesh:
   m_GameObject: {fileID: 287251804}
   m_Text: CAMP MERCY - SHELTER
   m_OffsetZ: 0
-  m_CharacterSize: 0.095
+  m_CharacterSize: 0.075
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 1
@@ -245753,7 +245753,7 @@ Transform:
   m_GameObject: {fileID: 840855040}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 23.5, y: 6.9, z: 123.9205}
+  m_LocalPosition: {x: 23.5, y: 6.9, z: 123.88}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -245769,7 +245769,7 @@ TextMesh:
   m_GameObject: {fileID: 840855040}
   m_Text: FUEL - OUT OF SERVICE
   m_OffsetZ: 0
-  m_CharacterSize: 0.095
+  m_CharacterSize: 0.075
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 1
@@ -266152,7 +266152,7 @@ Transform:
   m_GameObject: {fileID: 903600184}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 5.7, z: -117.088}
+  m_LocalPosition: {x: 0, y: 5.7, z: -117.12}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -266166,14 +266166,14 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 903600184}
-  m_Text: SOUTH MEADOW TRAIL
+  m_Text: SOUTH WARD - RESIDENTIAL DISTRICT
   m_OffsetZ: 0
-  m_CharacterSize: 0.38
+  m_CharacterSize: 0.16
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 1
   m_TabSize: 4
-  m_FontSize: 72
+  m_FontSize: 24
   m_FontStyle: 0
   m_RichText: 1
   m_Font: {fileID: 0}
@@ -294921,8 +294921,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 996888775}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: 322, y: 2.35, z: 11.41}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 322, y: 2.35, z: 11.38}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -294938,7 +294938,7 @@ TextMesh:
   m_GameObject: {fileID: 996888775}
   m_Text: EAST ROAD
   m_OffsetZ: 0
-  m_CharacterSize: 0.17
+  m_CharacterSize: 0.14
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 1
@@ -298344,13 +298344,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1007062055}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 5.7, z: 175.912}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalPosition: {x: 0, y: 5.7, z: 175.88}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1801111597}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!102 &1007062057
 TextMesh:
   serializedVersion: 3
@@ -298359,14 +298359,14 @@ TextMesh:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1007062055}
-  m_Text: NORTH FOREST TRAIL
+  m_Text: NORTH EDGE - ROUTE BLOCKED
   m_OffsetZ: 0
-  m_CharacterSize: 0.38
+  m_CharacterSize: 0.16
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 1
   m_TabSize: 4
-  m_FontSize: 72
+  m_FontSize: 24
   m_FontStyle: 0
   m_RichText: 1
   m_Font: {fileID: 0}
@@ -348389,7 +348389,7 @@ Transform:
   m_GameObject: {fileID: 1179797580}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 6.4, z: 50.9152}
+  m_LocalPosition: {x: 0, y: 6.4, z: 50.88}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -348405,7 +348405,7 @@ TextMesh:
   m_GameObject: {fileID: 1179797580}
   m_Text: INDUSTRIAL YARD - NO POWER
   m_OffsetZ: 0
-  m_CharacterSize: 0.095
+  m_CharacterSize: 0.075
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 1
@@ -432841,13 +432841,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1449478574}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 4, z: 173.9046}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalPosition: {x: 0, y: 4, z: 173.88}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1715064468}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!102 &1449478576
 TextMesh:
   serializedVersion: 3
@@ -432858,7 +432858,7 @@ TextMesh:
   m_GameObject: {fileID: 1449478574}
   m_Text: OUTER TOWN - ROUTE ENDS
   m_OffsetZ: 0
-  m_CharacterSize: 0.095
+  m_CharacterSize: 0.075
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 1
@@ -436048,7 +436048,7 @@ Transform:
   m_GameObject: {fileID: 1460465717}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -22, y: 9.1, z: -90.78249}
+  m_LocalPosition: {x: -22, y: 9.1, z: -90.82}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -436064,7 +436064,7 @@ TextMesh:
   m_GameObject: {fileID: 1460465717}
   m_Text: SOUTH ELEMENTARY - EVACUATION SHELTER
   m_OffsetZ: 0
-  m_CharacterSize: 0.08
+  m_CharacterSize: 0.065
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 1
@@ -483336,8 +483336,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1621506923}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.7071068, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -322, y: 2.35, z: 34.41}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -322, y: 2.35, z: 34.38}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -483353,7 +483353,7 @@ TextMesh:
   m_GameObject: {fileID: 1621506923}
   m_Text: WEST ROAD
   m_OffsetZ: 0
-  m_CharacterSize: 0.17
+  m_CharacterSize: 0.14
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 1
@@ -591477,7 +591477,7 @@ Transform:
   m_GameObject: {fileID: 1991092542}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 4, z: 94.9046}
+  m_LocalPosition: {x: 0, y: 4, z: 94.88}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -591493,7 +591493,7 @@ TextMesh:
   m_GameObject: {fileID: 1991092542}
   m_Text: RIVER CROSSING - CAUTION
   m_OffsetZ: 0
-  m_CharacterSize: 0.095
+  m_CharacterSize: 0.075
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 1
@@ -625965,7 +625965,7 @@ Transform:
   m_GameObject: {fileID: 2111129448}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -11, y: 2.35, z: 337.91}
+  m_LocalPosition: {x: -11, y: 2.35, z: 337.88}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -625981,7 +625981,7 @@ TextMesh:
   m_GameObject: {fileID: 2111129448}
   m_Text: FOREST ROAD
   m_OffsetZ: 0
-  m_CharacterSize: 0.17
+  m_CharacterSize: 0.14
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 1

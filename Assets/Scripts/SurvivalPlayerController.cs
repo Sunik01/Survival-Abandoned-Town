@@ -188,7 +188,7 @@ public sealed class SurvivalPlayerController : MonoBehaviour
         CreateKnifePart("Cross Guard", PrimitiveType.Cube, root,
             new Vector3(0f, 0.015f, 0f), new Vector3(0.13f, 0.035f, 0.055f), knifeSteel);
         CreateKnifePart("Grip Pommel", PrimitiveType.Cylinder, root,
-            new Vector3(0f, -0.18f, 0f), new Vector3(0.05f, 0.025f, 0.05f), knifeSteel);
+            new Vector3(0f, -0.18f, 0f), new Vector3(0.035f, 0.015f, 0.035f), knifeSteel);
         CreateKnifePart("Grip Wrap", PrimitiveType.Cube, root,
             new Vector3(0f, -0.085f, 0.024f), new Vector3(0.035f, 0.13f, 0.012f), knifeLeather);
         CreateKnifeBlade(root);
@@ -243,7 +243,14 @@ public sealed class SurvivalPlayerController : MonoBehaviour
             knifeTransitioning = true;
             knifeTransitionDraw = !knifeDrawn;
             knifeTransitionTime = 0f;
-            if (knifeTransitionDraw) heldKnife.gameObject.SetActive(true);
+            if (knifeTransitionDraw)
+            {
+                heldKnife.SetParent(visualRoot, false);
+                heldKnife.SetPositionAndRotation(knifeSheath.TransformPoint(new Vector3(0f, 0.015f, 0.062f)),
+                                                 knifeSheath.rotation);
+                heldKnife.gameObject.SetActive(true);
+            }
+            else heldKnife.SetParent(visualRoot, true);
         }
         if (Input.GetMouseButtonDown(0) && knifeDrawn && !knifeTransitioning &&
             knifeAttackTime <= 0f && knifeAttackCooldown <= 0f)
@@ -261,7 +268,7 @@ public sealed class SurvivalPlayerController : MonoBehaviour
             Vector3 hipPosition = knifeSheath.TransformPoint(new Vector3(0f, 0.015f, 0.062f));
             Quaternion hipRotation = knifeSheath.rotation;
             Vector3 handPosition = rightArm.TransformPoint(new Vector3(0f, -0.60f, 0.35f));
-            Quaternion handRotation = rightArm.rotation * Quaternion.Euler(90f, 0f, 0f);
+            Quaternion handRotation = rightArm.rotation * KnifeHandLocalRotation;
             float move = knifeTransitionDraw ? eased : 1f - eased;
             heldKnife.SetPositionAndRotation(Vector3.Lerp(hipPosition, handPosition, move),
                                              Quaternion.Slerp(hipRotation, handRotation, move));
@@ -271,6 +278,8 @@ public sealed class SurvivalPlayerController : MonoBehaviour
             {
                 knifeTransitioning = false;
                 knifeDrawn = knifeTransitionDraw;
+                if (knifeDrawn) AttachKnifeToHand();
+                else heldKnife.SetParent(visualRoot, true);
                 heldKnife.gameObject.SetActive(knifeDrawn);
                 if (sheathedKnife != null) sheathedKnife.gameObject.SetActive(!knifeDrawn);
             }
@@ -290,19 +299,26 @@ public sealed class SurvivalPlayerController : MonoBehaviour
                 knifeHitApplied = true;
                 HitZombieWithKnife();
             }
-            if (heldKnife != null)
-            {
-                heldKnife.SetPositionAndRotation(rightArm.TransformPoint(new Vector3(0f, -0.60f, 0.35f)),
-                    rightArm.rotation * Quaternion.Euler(90f, 0f, 0f));
-            }
         }
         else if (knifeDrawn)
         {
             rightArm.localRotation = Quaternion.Slerp(rightArm.localRotation,
                 rightArmRest * Quaternion.Euler(-18f, 0f, 0f), 1f - Mathf.Exp(-10f * dt));
-            heldKnife.SetPositionAndRotation(rightArm.TransformPoint(new Vector3(0f, -0.60f, 0.35f)),
-                rightArm.rotation * Quaternion.Euler(90f, 0f, 0f));
         }
+    }
+
+    private static readonly Quaternion KnifeHandLocalRotation =
+        Quaternion.FromToRotation(Vector3.up, new Vector3(0.68f, 0.12f, 0.72f).normalized);
+
+    private void AttachKnifeToHand()
+    {
+        heldKnife.SetParent(rightArm, false);
+        heldKnife.localPosition = new Vector3(0f, -0.60f, 0.35f);
+        heldKnife.localRotation = KnifeHandLocalRotation;
+        Vector3 scale = rightArm.localScale;
+        heldKnife.localScale = new Vector3(1f / Mathf.Max(0.001f, scale.x),
+                                           1f / Mathf.Max(0.001f, scale.y),
+                                           1f / Mathf.Max(0.001f, scale.z));
     }
 
     private void HitZombieWithKnife()

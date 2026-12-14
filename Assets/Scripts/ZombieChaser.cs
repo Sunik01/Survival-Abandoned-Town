@@ -7,9 +7,9 @@ public sealed class ZombieChaser : MonoBehaviour
     [SerializeField] private Transform visualRoot;
     [SerializeField] private float detectionRange = 22f;
     [SerializeField] private float chaseSpeed = 4.2f;
-    [SerializeField] private float attackRange = 1.45f;
+    [SerializeField] private float attackRange = 0.9f;
     [SerializeField] private float attackDamage = 12f;
-    [SerializeField] private float attackInterval = 0.65f;
+    [SerializeField] private float attackInterval = 1.15f;
     [SerializeField] private float turnSpeed = 8f;
     [SerializeField] private float gaitFrequency = 7f;
     [SerializeField] private float bobAmount = 0.045f;

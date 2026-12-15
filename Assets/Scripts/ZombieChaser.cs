@@ -38,6 +38,8 @@ public sealed class ZombieChaser : MonoBehaviour
     private float jumpTimer;
     private float currentHealth;
     private bool dead;
+    private Vector3 bicycleKnockback;
+    private float bicycleKnockbackTime;
     public bool IsAlerted => alerted;
     public float CurrentHealth => currentHealth;
 
@@ -64,6 +66,20 @@ public sealed class ZombieChaser : MonoBehaviour
         {
             dead = true;
             controller.enabled = false;
+            Destroy(gameObject);
+        }
+    }
+
+    public void TakeBicycleImpact(float amount, Vector3 force)
+    {
+        if (dead || amount <= 0f) return;
+        currentHealth = Mathf.Max(0f, currentHealth - amount);
+        bicycleKnockback = force;
+        bicycleKnockbackTime = 0.55f;
+        if (currentHealth <= 0f)
+        {
+            dead = true;
+            if (controller != null) controller.enabled = false;
             Destroy(gameObject);
         }
     }
@@ -201,7 +217,13 @@ public sealed class ZombieChaser : MonoBehaviour
     {
         if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -1.5f;
         verticalVelocity += gravity * dt;
-        controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * dt);
+        if (bicycleKnockbackTime > 0f)
+        {
+            bicycleKnockbackTime -= dt;
+            bicycleKnockback = Vector3.MoveTowards(bicycleKnockback, Vector3.zero, 10f * dt);
+        }
+        else bicycleKnockback = Vector3.zero;
+        controller.Move((horizontalVelocity + bicycleKnockback + Vector3.up * verticalVelocity) * dt);
     }
 
     private void ApplyGravity(float dt)

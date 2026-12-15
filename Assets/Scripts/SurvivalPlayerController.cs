@@ -31,6 +31,7 @@ public sealed class SurvivalPlayerController : MonoBehaviour
     public float MaxStamina => maxStamina;
     public bool IsDead => currentHealth <= 0f;
     public bool IsSprinting { get; private set; }
+    public bool IsRidingBicycle { get; private set; }
     public float DamageFlash01 => damageFlashUntil > Time.unscaledTime
         ? Mathf.Clamp01((damageFlashUntil - Time.unscaledTime) / DamageFlashDuration)
         : 0f;
@@ -84,6 +85,7 @@ public sealed class SurvivalPlayerController : MonoBehaviour
     private Transform heldKnife;
     private Transform sheathedKnife;
     private Transform knifeSheath;
+    private BicycleRideController riddenBicycle;
     private Material knifeSteel;
     private Material knifeHandle;
     private Material knifeLeather;
@@ -158,10 +160,86 @@ public sealed class SurvivalPlayerController : MonoBehaviour
         HandleCursor();
         ReadLook();
         HandleCameraZoom();
+        if (IsRidingBicycle)
+        {
+            IsSprinting = false;
+            AnimateBicycleRiding(riddenBicycle != null ? Mathf.Abs(riddenBicycle.Speed) : 0f);
+            UpdateKnife();
+            return;
+        }
         ReadMovement();
         UpdateStance();
         AnimateLimbs();
         UpdateKnife();
+    }
+
+    public bool BeginBicycleRide(BicycleRideController bicycle)
+    {
+        if (bicycle == null || IsDead || IsRidingBicycle) return false;
+        IsRidingBicycle = true;
+        riddenBicycle = bicycle;
+        horizontalVelocity = Vector3.zero;
+        verticalVelocity = 0f;
+        currentStance = Stance.Standing;
+        targetHeight = standingHeight;
+        characterController.height = 1.35f;
+        characterController.center = new Vector3(0f, 0.68f, 0f);
+        if (visualRoot != null)
+        {
+            visualRoot.localPosition = new Vector3(0f, 0.38f, -0.08f);
+            visualRoot.localRotation = Quaternion.Euler(-7f, 0f, 0f);
+            visualRoot.localScale = Vector3.one;
+        }
+        if (cameraPivot != null)
+        {
+            Vector3 pivot = cameraPivot.localPosition;
+            pivot.y = 1.95f;
+            cameraPivot.localPosition = pivot;
+        }
+        return true;
+    }
+
+    public void EndBicycleRide()
+    {
+        if (!IsRidingBicycle) return;
+        yaw = transform.eulerAngles.y;
+        IsRidingBicycle = false;
+        riddenBicycle = null;
+        characterController.height = standingHeight;
+        characterController.center = Vector3.up * (standingHeight * 0.5f);
+        targetHeight = standingHeight;
+        currentStance = Stance.Standing;
+        verticalVelocity = -1.5f;
+        if (visualRoot != null)
+        {
+            visualRoot.localPosition = Vector3.zero;
+            visualRoot.localRotation = Quaternion.identity;
+        }
+        if (cameraPivot != null)
+        {
+            Vector3 pivot = cameraPivot.localPosition;
+            pivot.y = 1.55f;
+            cameraPivot.localPosition = pivot;
+        }
+    }
+
+    public void MoveWhileCycling(Vector3 velocity, float dt)
+    {
+        if (!IsRidingBicycle || characterController == null || !characterController.enabled) return;
+        if (characterController.isGrounded && verticalVelocity < 0f) verticalVelocity = -1.5f;
+        verticalVelocity += gravity * dt;
+        characterController.Move((velocity + Vector3.up * verticalVelocity) * dt);
+    }
+
+    private void AnimateBicycleRiding(float bicycleSpeed)
+    {
+        float cadence = Time.time * (6f + bicycleSpeed * 1.3f);
+        float blend = 1f - Mathf.Exp(-14f * Time.deltaTime);
+        float pedal = bicycleSpeed > 0.25f ? Mathf.Sin(cadence) * 38f : 0f;
+        BlendLimb(leftLeg, leftLegRest * Quaternion.Euler(-pedal, 0f, 8f), blend);
+        BlendLimb(rightLeg, rightLegRest * Quaternion.Euler(pedal, 0f, -8f), blend);
+        BlendLimb(leftArm, leftArmRest * Quaternion.Euler(-36f, 0f, -9f), blend);
+        BlendLimb(rightArm, rightArmRest * Quaternion.Euler(-36f, 0f, 9f), blend);
     }
 
     private void BuildKnife()
@@ -382,7 +460,8 @@ public sealed class SurvivalPlayerController : MonoBehaviour
         yaw += Input.GetAxisRaw("Mouse X") * mouseSensitivity;
         pitch -= Input.GetAxisRaw("Mouse Y") * mouseSensitivity;
         pitch = Mathf.Clamp(pitch, minimumPitch, maximumPitch);
-        transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        if (!IsRidingBicycle)
+            transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
     }
 

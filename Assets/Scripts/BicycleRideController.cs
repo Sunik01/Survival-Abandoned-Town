@@ -127,47 +127,219 @@ public sealed class BicycleRideController : MonoBehaviour
         speed = 0f;
     }
 
+
     private void ScanForZombieImpacts()
     {
         if (speed < hitSpeed) return;
-        Vector3 front = transform.position + transform.forward * 1.1f + Vector3.up * 0.8f;
-        Collider[] hits = Physics.OverlapSphere(front, 1.15f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+
+        // จุดตรวจจับด้านหน้าจักรยาน
+        Vector3 front = transform.position
+                        + transform.forward * 1.3f
+                        + Vector3.up * 0.9f;
+
+        // ตรวจจับซอมบี้
+        Collider[] hits = Physics.OverlapSphere(
+            front,
+            1.5f,
+            Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Collide
+        );
+
         for (int i = 0; i < hits.Length; i++)
         {
-            ZombieChaser zombie = hits[i].GetComponentInParent<ZombieChaser>();
-            if (zombie == null || zombie.CurrentHealth <= 0f) continue;
-            if (nextHitTime.TryGetValue(zombie, out float nextAllowed) && Time.time < nextAllowed) continue;
+            ZombieChaser zombie =
+                hits[i].GetComponentInParent<ZombieChaser>();
+
+            if (zombie == null || zombie.CurrentHealth <= 0f)
+                continue;
+
+            // ป้องกันการชนซ้ำ
+            if (nextHitTime.TryGetValue(zombie, out float nextAllowed)
+                && Time.time < nextAllowed)
+                continue;
 
             nextHitTime[zombie] = Time.time + hitCooldown;
-            Vector3 push = (zombie.transform.position - transform.position).normalized;
+
+            // ทิศทางผลักซอมบี้ออกจากจักรยาน
+            Vector3 push = zombie.transform.position - transform.position;
             push.y = 0f;
-            if (push.sqrMagnitude < 0.01f) push = transform.forward;
-            zombie.TakeBicycleImpact(zombieDamage + speed * 2.5f,
-                                     push.normalized * (speed * 0.8f) + Vector3.up * 3.2f);
+
+            if (push.sqrMagnitude < 0.01f)
+                push = transform.forward;
+
+            push.Normalize();
+
+            // คำนวณดาเมจตามความเร็ว
+            float damage = zombieDamage + Mathf.Abs(speed) * 3.5f;
+
+            // คำนวณแรงกระเด็น
+            float knockbackPower = Mathf.Abs(speed) * 2.5f;
+
+            Vector3 knockback =
+                push * knockbackPower
+                + Vector3.up * 5f;
+
+            // ส่งดาเมจและแรงกระเด็นให้ซอมบี้
+            zombie.TakeBicycleImpact(damage, knockback);
+
+            Debug.Log(
+                "BICYCLE HIT ZOMBIE! Damage: " + damage +
+                " Knockback: " + knockback
+            );
         }
 
+        // ล้างข้อมูลซอมบี้ที่หมดอายุ
         if (nextHitTime.Count > 32)
         {
-            List<ZombieChaser> expired = new List<ZombieChaser>();
+            List<ZombieChaser> expired =
+                new List<ZombieChaser>();
+
             foreach (KeyValuePair<ZombieChaser, float> entry in nextHitTime)
-                if (entry.Key == null || entry.Value < Time.time - 2f) expired.Add(entry.Key);
-            for (int i = 0; i < expired.Count; i++) nextHitTime.Remove(expired[i]);
+            {
+                if (entry.Key == null ||
+                    entry.Value < Time.time - 2f)
+                {
+                    expired.Add(entry.Key);
+                }
+            }
+
+            for (int i = 0; i < expired.Count; i++)
+                nextHitTime.Remove(expired[i]);
         }
     }
+
+
+
 
     private void OnGUI()
     {
         if (rider == null || rider.IsDead) return;
-        bool close = Vector3.Distance(rider.transform.position, transform.position) <= 2.8f;
-        if (!rider.IsRidingBicycle && !close) return;
 
-        float scale = Mathf.Clamp(Screen.height / 900f, 0.75f, 1.3f);
-        Rect panel = new Rect((Screen.width - 350f * scale) * 0.5f, Screen.height - 100f * scale,
-                              350f * scale, 42f * scale);
-        GUI.Box(panel, rider.IsRidingBicycle
-            ? "WASD  PEDAL / STEER     E  GET OFF     SPEED " + Mathf.RoundToInt(Mathf.Abs(speed) * 3.6f) + " KM/H"
-            : "PRESS E TO RIDE BICYCLE");
+        float scale = Mathf.Clamp(Screen.height / 900f, 0.75f, 1.5f);
+
+        float distance = Vector3.Distance(
+            rider.transform.position,
+            transform.position
+        );
+
+        bool isRiding = rider.IsRidingBicycle;
+        bool isNear = distance <= 2.8f;
+
+        // =========================
+        // GET IN / GET OFF UI
+        // =========================
+
+        if (!isRiding && isNear)
+        {
+            float width = 350f * scale;
+            float height = 48f * scale;
+
+            Rect panel = new Rect(
+                (Screen.width - width) / 2f,
+                Screen.height - 105f * scale,
+                width,
+                height
+            );
+
+            GUIStyle style = new GUIStyle(GUI.skin.box);
+            style.fontSize = Mathf.RoundToInt(17f * scale);
+            style.fontStyle = FontStyle.Bold;
+            style.alignment = TextAnchor.MiddleCenter;
+            style.normal.textColor = Color.white;
+
+            GUI.Box(
+                panel,
+                "PRESS E TO GET IN BICYCLE",
+                style
+            );
+        }
+
+        if (isRiding)
+        {
+            // =========================
+            // SPEEDOMETER
+            // =========================
+
+            float speedKmh = Mathf.Abs(speed) * 3.6f;
+
+            float panelWidth = 190f * scale;
+            float panelHeight = 105f * scale;
+
+            Rect speedPanel = new Rect(
+                Screen.width - panelWidth - 20f * scale,
+                25f * scale,
+                panelWidth,
+                panelHeight
+            );
+
+            GUI.Box(speedPanel, GUIContent.none);
+
+            GUIStyle titleStyle = new GUIStyle(GUI.skin.label);
+            titleStyle.fontSize = Mathf.RoundToInt(15f * scale);
+            titleStyle.fontStyle = FontStyle.Bold;
+            titleStyle.alignment = TextAnchor.MiddleCenter;
+            titleStyle.normal.textColor = Color.white;
+
+            GUI.Label(
+                new Rect(speedPanel.x, speedPanel.y + 5f * scale,
+                    panelWidth, 25f * scale),
+                "BICYCLE SPEED",
+                titleStyle
+            );
+
+            GUIStyle speedStyle = new GUIStyle(GUI.skin.label);
+            speedStyle.fontSize = Mathf.RoundToInt(36f * scale);
+            speedStyle.fontStyle = FontStyle.Bold;
+            speedStyle.alignment = TextAnchor.MiddleCenter;
+            speedStyle.normal.textColor = Color.cyan;
+
+            GUI.Label(
+                new Rect(speedPanel.x, speedPanel.y + 30f * scale,
+                    panelWidth, 45f * scale),
+                Mathf.RoundToInt(speedKmh).ToString(),
+                speedStyle
+            );
+
+            GUIStyle unitStyle = new GUIStyle(GUI.skin.label);
+            unitStyle.fontSize = Mathf.RoundToInt(13f * scale);
+            unitStyle.alignment = TextAnchor.MiddleCenter;
+            unitStyle.normal.textColor = Color.white;
+
+            GUI.Label(
+                new Rect(speedPanel.x, speedPanel.y + 73f * scale,
+                    panelWidth, 22f * scale),
+                "KM/H",
+                unitStyle
+            );
+
+            // =========================
+            // CONTROL UI
+            // =========================
+
+            float controlWidth = 350f * scale;
+            float controlHeight = 42f * scale;
+
+            Rect controlPanel = new Rect(
+                (Screen.width - controlWidth) / 2f,
+                Screen.height - 100f * scale,
+                controlWidth,
+                controlHeight
+            );
+
+            GUIStyle controlStyle = new GUIStyle(GUI.skin.box);
+            controlStyle.fontSize = Mathf.RoundToInt(14f * scale);
+            controlStyle.alignment = TextAnchor.MiddleCenter;
+            controlStyle.normal.textColor = Color.white;
+
+            GUI.Box(
+                controlPanel,
+                "WASD PEDAL / STEER     E GET OFF",
+                controlStyle
+            );
+        }
     }
+
+
 
     private void OnDrawGizmosSelected()
     {

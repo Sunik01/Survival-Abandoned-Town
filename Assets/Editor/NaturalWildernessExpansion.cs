@@ -15,6 +15,13 @@ internal static class NaturalWildernessExpansion
     {
         EditorApplication.delayCall += TryBuild;
         EditorApplication.playModeStateChanged += OnPlayModeChanged;
+        EditorSceneManager.sceneOpened += OnSceneOpened;
+    }
+
+    private static void OnSceneOpened(Scene scene, OpenSceneMode mode)
+    {
+        if (scene.path == ScenePath)
+            EditorApplication.delayCall += TryBuild;
     }
 
     private static void OnPlayModeChanged(PlayModeStateChange state)

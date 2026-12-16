@@ -35,6 +35,7 @@ public sealed class BicycleRideController : MonoBehaviour
             FindPlayer();
             if (rider == null) return;
         }
+        if (rider.IsDrivingVehicle) return;
 
         if (!rider.IsRidingBicycle)
         {
@@ -132,12 +133,12 @@ public sealed class BicycleRideController : MonoBehaviour
     {
         if (speed < hitSpeed) return;
 
-        // จุดตรวจจับด้านหน้าจักรยาน
+        // Collision scan in front of the bicycle.
         Vector3 front = transform.position
                         + transform.forward * 1.3f
                         + Vector3.up * 0.9f;
 
-        // ตรวจจับซอมบี้
+        // Find nearby zombie hit colliders.
         Collider[] hits = Physics.OverlapSphere(
             front,
             1.5f,
@@ -153,14 +154,14 @@ public sealed class BicycleRideController : MonoBehaviour
             if (zombie == null || zombie.CurrentHealth <= 0f)
                 continue;
 
-            // ป้องกันการชนซ้ำ
+            // Skip zombies that were hit recently.
             if (nextHitTime.TryGetValue(zombie, out float nextAllowed)
                 && Time.time < nextAllowed)
                 continue;
 
             nextHitTime[zombie] = Time.time + hitCooldown;
 
-            // ทิศทางผลักซอมบี้ออกจากจักรยาน
+            // Choose knockback direction away from the bicycle.
             Vector3 push = zombie.transform.position - transform.position;
             push.y = 0f;
 
@@ -169,17 +170,17 @@ public sealed class BicycleRideController : MonoBehaviour
 
             push.Normalize();
 
-            // คำนวณดาเมจตามความเร็ว
+            // Calculate impact damage from bicycle speed.
             float damage = zombieDamage + Mathf.Abs(speed) * 3.5f;
 
-            // คำนวณแรงกระเด็น
+            // Calculate knockback strength.
             float knockbackPower = Mathf.Abs(speed) * 2.5f;
 
             Vector3 knockback =
                 push * knockbackPower
                 + Vector3.up * 5f;
 
-            // ส่งดาเมจและแรงกระเด็นให้ซอมบี้
+            // Apply damage and knockback to the zombie.
             zombie.TakeBicycleImpact(damage, knockback);
 
             Debug.Log(
@@ -188,7 +189,7 @@ public sealed class BicycleRideController : MonoBehaviour
             );
         }
 
-        // ล้างข้อมูลซอมบี้ที่หมดอายุ
+        // Remove expired zombie cooldown entries.
         if (nextHitTime.Count > 32)
         {
             List<ZombieChaser> expired =
@@ -214,6 +215,7 @@ public sealed class BicycleRideController : MonoBehaviour
     private void OnGUI()
     {
         if (rider == null || rider.IsDead) return;
+        if (rider.IsDrivingVehicle) return;
 
         float scale = Mathf.Clamp(Screen.height / 900f, 0.75f, 1.5f);
 

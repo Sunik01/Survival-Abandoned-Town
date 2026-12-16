@@ -111,6 +111,11 @@ public sealed class ZombieChaser : MonoBehaviour
 
     public void TakeBicycleImpact(float amount, Vector3 force)
     {
+        TakeVehicleImpact(amount, force);
+    }
+
+    public void TakeVehicleImpact(float amount, Vector3 force)
+    {
         if (dead || amount <= 0f) return;
 
         // Apply damage
@@ -252,6 +257,13 @@ public sealed class ZombieChaser : MonoBehaviour
             target = FindFirstObjectByType<SurvivalPlayerController>();
 
         if (target == null || target.IsDead)
+        {
+            Animate(0f);
+            ApplyGravity(dt);
+            return;
+        }
+
+        if (target.IsDrivingVehicle)
         {
             Animate(0f);
             ApplyGravity(dt);

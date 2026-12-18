@@ -32,7 +32,7 @@ public sealed class SurvivalPlayerController : MonoBehaviour
     public bool IsDead => currentHealth <= 0f;
     public bool IsSprinting { get; private set; }
     public bool IsRidingBicycle { get; private set; }
-    public BicycleRideController RiddenBicycle => riddenBicycle;
+    public bool IsRidingMotorcycle { get; private set; }
     public bool IsDrivingVehicle { get; private set; }
     public Camera PlayerCamera => playerCamera;
     public float DamageFlash01 => damageFlashUntil > Time.unscaledTime
@@ -178,6 +178,12 @@ public sealed class SurvivalPlayerController : MonoBehaviour
             UpdateKnife();
             return;
         }
+        if (IsRidingMotorcycle)
+        {
+            IsSprinting = false;
+            AnimateMotorcycleRiding();
+            return;
+        }
         ReadMovement();
         UpdateStance();
         AnimateLimbs();
@@ -186,7 +192,7 @@ public sealed class SurvivalPlayerController : MonoBehaviour
 
     public bool BeginBicycleRide(BicycleRideController bicycle)
     {
-        if (bicycle == null || IsDead || IsRidingBicycle || IsDrivingVehicle) return false;
+        if (bicycle == null || IsDead || IsRidingBicycle || IsRidingMotorcycle || IsDrivingVehicle) return false;
         IsRidingBicycle = true;
         riddenBicycle = bicycle;
         horizontalVelocity = Vector3.zero;
@@ -253,9 +259,89 @@ public sealed class SurvivalPlayerController : MonoBehaviour
         BlendLimb(rightArm, rightArmRest * Quaternion.Euler(-36f, 0f, 9f), blend);
     }
 
+    public bool BeginMotorcycleRide(Vector3 seatPosition, Quaternion seatRotation)
+    {
+        if (IsDead || IsRidingBicycle || IsRidingMotorcycle || IsDrivingVehicle) return false;
+        IsRidingMotorcycle = true;
+        horizontalVelocity = Vector3.zero;
+        verticalVelocity = 0f;
+        currentStance = Stance.Standing;
+        targetHeight = standingHeight;
+        if (characterController != null)
+        {
+            characterController.height = 1.35f;
+            characterController.center = new Vector3(0f, 0.68f, 0f);
+        }
+        if (visualRoot != null)
+        {
+            visualRoot.localPosition = new Vector3(0f, 0.34f, -0.06f);
+            visualRoot.localRotation = Quaternion.Euler(-8f, 180f, 0f);
+            visualRoot.localScale = Vector3.one;
+        }
+        if (heldKnife != null) heldKnife.gameObject.SetActive(false);
+        if (cameraPivot != null)
+        {
+            Vector3 pivot = cameraPivot.localPosition;
+            pivot.y = 1.9f;
+            cameraPivot.localPosition = pivot;
+        }
+        transform.SetPositionAndRotation(seatPosition, seatRotation);
+        return true;
+    }
+
+    public void EndMotorcycleRide(Vector3 exitPosition, Quaternion exitRotation)
+    {
+        if (!IsRidingMotorcycle) return;
+        transform.SetPositionAndRotation(exitPosition, exitRotation);
+        IsRidingMotorcycle = false;
+        yaw = transform.eulerAngles.y;
+        if (characterController != null)
+        {
+            characterController.height = standingHeight;
+            characterController.center = Vector3.up * (standingHeight * 0.5f);
+        }
+        targetHeight = standingHeight;
+        currentStance = Stance.Standing;
+        verticalVelocity = -1.5f;
+        if (visualRoot != null)
+        {
+            visualRoot.localPosition = Vector3.zero;
+            visualRoot.localRotation = Quaternion.identity;
+            visualRoot.localScale = Vector3.one;
+        }
+        if (heldKnife != null) heldKnife.gameObject.SetActive(knifeDrawn);
+        if (sheathedKnife != null) sheathedKnife.gameObject.SetActive(!knifeDrawn);
+        if (cameraPivot != null)
+        {
+            Vector3 pivot = cameraPivot.localPosition;
+            pivot.y = 1.55f;
+            cameraPivot.localPosition = pivot;
+
+            cameraPivot.localRotation =
+        Quaternion.Euler(pitch, 0f, 0f);
+        }
+
+    }
+
+    public void MoveWhileRidingMotorcycle(Vector3 velocity, float dt)
+    {
+        if (!IsRidingMotorcycle || characterController == null || !characterController.enabled) return;
+        verticalVelocity = 0f;
+        characterController.Move(velocity * dt);
+    }
+
+    private void AnimateMotorcycleRiding()
+    {
+        float blend = 1f - Mathf.Exp(-14f * Time.deltaTime);
+        BlendLimb(leftArm, leftArmRest * Quaternion.Euler(-47f, 0f, -8f), blend);
+        BlendLimb(rightArm, rightArmRest * Quaternion.Euler(-47f, 0f, 8f), blend);
+        BlendLimb(leftLeg, leftLegRest * Quaternion.Euler(-12f, 0f, 7f), blend);
+        BlendLimb(rightLeg, rightLegRest * Quaternion.Euler(-12f, 0f, -7f), blend);
+    }
+
     public bool BeginCarRide(CarRideController car, Vector3 driverSeatPosition)
     {
-        if (car == null || IsDead || IsRidingBicycle || IsDrivingVehicle) return false;
+        if (car == null || IsDead || IsRidingBicycle || IsRidingMotorcycle || IsDrivingVehicle) return false;
         IsDrivingVehicle = true;
         IsSprinting = false;
         horizontalVelocity = Vector3.zero;
@@ -507,9 +593,19 @@ public sealed class SurvivalPlayerController : MonoBehaviour
         yaw += Input.GetAxisRaw("Mouse X") * mouseSensitivity;
         pitch -= Input.GetAxisRaw("Mouse Y") * mouseSensitivity;
         pitch = Mathf.Clamp(pitch, minimumPitch, maximumPitch);
-        if (!IsRidingBicycle && !IsDrivingVehicle)
+        if (!IsRidingBicycle && !IsRidingMotorcycle && !IsDrivingVehicle)
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-        cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        if (IsRidingMotorcycle)
+        {
+            // ปรับกล้องให้หันตามทิศทางมอเตอร์ไซค์
+            cameraPivot.localRotation =
+                Quaternion.Euler(pitch, 180f, 0f);
+        }
+        else
+        {
+            cameraPivot.localRotation =
+                Quaternion.Euler(pitch, 0f, 0f);
+        }
     }
 
     private void HandleCameraZoom()

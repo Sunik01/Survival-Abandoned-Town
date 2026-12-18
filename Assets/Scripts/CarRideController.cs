@@ -51,7 +51,8 @@ public sealed class CarRideController : MonoBehaviour
         if (!rider.IsDrivingVehicle)
         {
             speed = 0f;
-            if (!rider.IsRidingBicycle && Input.GetKeyDown(KeyCode.E) && DistanceToCar(rider.transform.position) <= enterDistance)
+            if (!rider.IsRidingBicycle && !rider.IsRidingMotorcycle && Input.GetKeyDown(KeyCode.E) &&
+                DistanceToCar(rider.transform.position) <= enterDistance)
                 EnterVehicle();
             return;
         }
@@ -232,7 +233,7 @@ public sealed class CarRideController : MonoBehaviour
 
     private void OnGUI()
     {
-        if (rider == null || rider.IsDead) return;
+        if (rider == null || rider.IsDead || (rider.IsRidingMotorcycle && !rider.IsDrivingVehicle)) return;
         float scale = Mathf.Clamp(Screen.height / 900f, 0.75f, 1.5f);
         bool driving = rider.IsDrivingVehicle;
         if (!driving && (rider.IsRidingBicycle || DistanceToCar(rider.transform.position) > enterDistance)) return;

@@ -51,19 +51,24 @@ internal static class ArmedMotorcycleSceneSetup
             NormalizeNewModel(motorcycle);
         }
 
-        BicycleRideController controller = motorcycle.GetComponent<BicycleRideController>();
         bool changed = false;
-        if (controller == null)
+        BicycleRideController bicycleController = motorcycle.GetComponent<BicycleRideController>();
+        if (bicycleController != null)
         {
-            controller = motorcycle.AddComponent<BicycleRideController>();
+            Object.DestroyImmediate(bicycleController);
             changed = true;
         }
-        SerializedObject serializedController = new SerializedObject(controller);
-        SerializedProperty armed = serializedController.FindProperty("armedMotorcycle");
-        if (armed != null && !armed.boolValue)
+
+        ArmedMotorcycleController controller = motorcycle.GetComponent<ArmedMotorcycleController>();
+        if (controller == null)
         {
-            armed.boolValue = true;
-            serializedController.ApplyModifiedPropertiesWithoutUndo();
+            controller = motorcycle.AddComponent<ArmedMotorcycleController>();
+            changed = true;
+        }
+
+        if (motorcycle.transform.Find("Driver Seat") == null)
+        {
+            CreateDriverSeat(motorcycle);
             changed = true;
         }
 
@@ -79,6 +84,13 @@ internal static class ArmedMotorcycleSceneSetup
             changed = true;
         }
 
+        BoxCollider bodyCollider = motorcycle.GetComponent<BoxCollider>();
+        if (bodyCollider != null && bodyCollider.enabled)
+        {
+            bodyCollider.enabled = false;
+            changed = true;
+        }
+
         if (!changed) return;
         settingUp = true;
         try
@@ -88,6 +100,17 @@ internal static class ArmedMotorcycleSceneSetup
             Debug.Log("Configured bycgun with ride controls and twin mounted guns.");
         }
         finally { settingUp = false; }
+    }
+
+    private static void CreateDriverSeat(GameObject motorcycle)
+    {
+        Bounds bounds = CalculateBounds(motorcycle);
+        Transform seat = new GameObject("Driver Seat").transform;
+        seat.SetParent(motorcycle.transform, true);
+        float seatHeight = bounds.min.y + Mathf.Min(bounds.size.y * 0.42f, 0.75f);
+        seat.position = bounds.center - motorcycle.transform.forward * bounds.extents.z * 0.08f;
+        seat.position = new Vector3(seat.position.x, seatHeight, seat.position.z);
+        seat.rotation = motorcycle.transform.rotation;
     }
 
     private static void NormalizeNewModel(GameObject model)

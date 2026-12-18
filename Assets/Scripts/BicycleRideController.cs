@@ -12,12 +12,18 @@ public sealed class BicycleRideController : MonoBehaviour
     [SerializeField] private float hitSpeed = 4.3f;
     [SerializeField] private float zombieDamage = 34f;
     [SerializeField] private float hitCooldown = 1.05f;
+    [SerializeField] private bool armedMotorcycle;
+    [SerializeField] private float gunDamage = 28f;
+    [SerializeField] private float gunRange = 80f;
+    [SerializeField] private float gunFireCooldown = 0.24f;
     private readonly Dictionary<ZombieChaser, float> nextHitTime = new Dictionary<ZombieChaser, float>();
     private SurvivalPlayerController rider;
     private float speed;
     private float impactScanTimer;
     private Transform[] wheels;
     private Quaternion[] wheelRestRotations;
+    private Transform[] gunMuzzles;
+    private float nextGunFireTime;
     private const float ScanInterval = 0.08f;
 
     public float Speed => speed;
@@ -26,6 +32,7 @@ public sealed class BicycleRideController : MonoBehaviour
     {
         FindPlayer();
         CacheWheels();
+        CacheGunMuzzles();
     }
 
     private void Update()
@@ -36,12 +43,14 @@ public sealed class BicycleRideController : MonoBehaviour
             if (rider == null) return;
         }
         if (rider.IsDrivingVehicle) return;
+        if (rider.IsRidingBicycle && rider.RiddenBicycle != this) return;
 
         if (!rider.IsRidingBicycle)
         {
             speed = 0f;
             if (Input.GetKeyDown(KeyCode.E) && !rider.IsDead &&
-                Vector3.Distance(rider.transform.position, transform.position) <= 2.8f)
+                Vector3.Distance(rider.transform.position, transform.position) <= MountDistance &&
+                IsClosestMountPoint())
                 Mount();
             return;
         }
@@ -63,6 +72,11 @@ public sealed class BicycleRideController : MonoBehaviour
         rider.transform.Rotate(Vector3.up, steering * turnSpeed * Mathf.Max(0.25f, speedFactor) * directionFactor * Time.deltaTime);
         rider.MoveWhileCycling(rider.transform.forward * speed, Time.deltaTime);
         AnimateWheels();
+        if (armedMotorcycle && Input.GetMouseButton(0) && Time.time >= nextGunFireTime)
+        {
+            nextGunFireTime = Time.time + gunFireCooldown;
+            FireMountedGuns();
+        }
 
         impactScanTimer -= Time.deltaTime;
         if (impactScanTimer <= 0f)
@@ -74,7 +88,7 @@ public sealed class BicycleRideController : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (rider == null || !rider.IsRidingBicycle) return;
+        if (rider == null || !rider.IsRidingBicycle || rider.RiddenBicycle != this) return;
         transform.SetPositionAndRotation(rider.transform.position + rider.transform.forward * 0.12f,
                                          rider.transform.rotation);
     }
@@ -106,6 +120,73 @@ public sealed class BicycleRideController : MonoBehaviour
         for (int i = 0; i < wheels.Length; i++)
             if (wheels[i] != null)
                 wheels[i].localRotation = wheelRestRotations[i] * Quaternion.Euler(roll, 0f, 0f);
+    }
+
+    private void CacheGunMuzzles()
+    {
+        if (!armedMotorcycle) return;
+        List<Transform> found = new List<Transform>();
+        Transform[] children = GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < children.Length; i++)
+            if (children[i].name == "Left Gun Muzzle" || children[i].name == "Right Gun Muzzle")
+                found.Add(children[i]);
+        gunMuzzles = found.ToArray();
+    }
+
+    private void FireMountedGuns()
+    {
+        if (gunMuzzles == null || gunMuzzles.Length == 0) CacheGunMuzzles();
+        if (gunMuzzles == null || gunMuzzles.Length == 0) return;
+
+        for (int i = 0; i < gunMuzzles.Length; i++)
+        {
+            Transform muzzle = gunMuzzles[i];
+            if (muzzle == null) continue;
+            Vector3 origin = muzzle.position;
+            Vector3 direction = muzzle.forward;
+            RaycastHit[] hits = Physics.RaycastAll(origin, direction, gunRange,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float nearest = gunRange;
+            ZombieChaser hitZombie = null;
+            for (int h = 0; h < hits.Length; h++)
+            {
+                Transform hitTransform = hits[h].transform;
+                if (hitTransform == transform || hitTransform.IsChildOf(transform) ||
+                    hitTransform.IsChildOf(rider.transform)) continue;
+                if (hits[h].distance >= nearest) continue;
+                nearest = hits[h].distance;
+                hitZombie = hits[h].collider.GetComponentInParent<ZombieChaser>();
+            }
+
+            Vector3 end = origin + direction * nearest;
+            if (hitZombie != null)
+                hitZombie.TakeDamage(gunDamage);
+            CreateMuzzleFlash(origin, end);
+        }
+    }
+
+    private void CreateMuzzleFlash(Vector3 start, Vector3 end)
+    {
+        GameObject tracer = new GameObject("Motorcycle Bullet Tracer");
+        LineRenderer line = tracer.AddComponent<LineRenderer>();
+        line.useWorldSpace = true;
+        line.positionCount = 2;
+        line.SetPosition(0, start);
+        line.SetPosition(1, end);
+        line.startWidth = 0.035f;
+        line.endWidth = 0.012f;
+        Shader tracerShader = Shader.Find("Sprites/Default");
+        if (tracerShader == null) tracerShader = Shader.Find("Unlit/Color");
+        if (tracerShader == null)
+        {
+            Destroy(tracer);
+            return;
+        }
+        line.material = new Material(tracerShader);
+        line.startColor = new Color(1f, 0.78f, 0.2f, 1f);
+        line.endColor = new Color(1f, 0.24f, 0.05f, 0.35f);
+        Destroy(tracer, 0.075f);
+        Destroy(line.material, 0.1f);
     }
 
     private void Mount()
@@ -216,6 +297,7 @@ public sealed class BicycleRideController : MonoBehaviour
     {
         if (rider == null || rider.IsDead) return;
         if (rider.IsDrivingVehicle) return;
+        if (rider.IsRidingBicycle && rider.RiddenBicycle != this) return;
 
         float scale = Mathf.Clamp(Screen.height / 900f, 0.75f, 1.5f);
 
@@ -225,7 +307,7 @@ public sealed class BicycleRideController : MonoBehaviour
         );
 
         bool isRiding = rider.IsRidingBicycle;
-        bool isNear = distance <= 2.8f;
+        bool isNear = distance <= MountDistance && IsClosestMountPoint();
 
         // =========================
         // GET IN / GET OFF UI
@@ -251,7 +333,7 @@ public sealed class BicycleRideController : MonoBehaviour
 
             GUI.Box(
                 panel,
-                "PRESS E TO GET IN BICYCLE",
+                armedMotorcycle ? "PRESS E TO RIDE ARMED MOTORCYCLE" : "PRESS E TO GET IN BICYCLE",
                 style
             );
         }
@@ -285,7 +367,7 @@ public sealed class BicycleRideController : MonoBehaviour
             GUI.Label(
                 new Rect(speedPanel.x, speedPanel.y + 5f * scale,
                     panelWidth, 25f * scale),
-                "BICYCLE SPEED",
+                armedMotorcycle ? "MOTORCYCLE SPEED" : "BICYCLE SPEED",
                 titleStyle
             );
 
@@ -335,10 +417,31 @@ public sealed class BicycleRideController : MonoBehaviour
 
             GUI.Box(
                 controlPanel,
-                "WASD PEDAL / STEER     E GET OFF",
+                armedMotorcycle ? "WASD RIDE   LMB FIRE   E DISMOUNT" : "WASD PEDAL / STEER     E GET OFF",
                 controlStyle
             );
         }
+    }
+
+    private float MountDistance => armedMotorcycle ? 3.5f : 2.8f;
+
+    private bool IsClosestMountPoint()
+    {
+        BicycleRideController[] vehicles = FindObjectsByType<BicycleRideController>(FindObjectsSortMode.None);
+        BicycleRideController closest = this;
+        float nearestDistance = Vector3.Distance(rider.transform.position, transform.position);
+        for (int i = 0; i < vehicles.Length; i++)
+        {
+            BicycleRideController candidate = vehicles[i];
+            if (candidate == null || candidate == this) continue;
+            float distance = Vector3.Distance(rider.transform.position, candidate.transform.position);
+            if (distance < nearestDistance)
+            {
+                nearestDistance = distance;
+                closest = candidate;
+            }
+        }
+        return closest == this;
     }
 
 

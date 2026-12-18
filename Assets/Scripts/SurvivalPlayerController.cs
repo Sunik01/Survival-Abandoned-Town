@@ -32,6 +32,7 @@ public sealed class SurvivalPlayerController : MonoBehaviour
     public bool IsDead => currentHealth <= 0f;
     public bool IsSprinting { get; private set; }
     public bool IsRidingBicycle { get; private set; }
+    public BicycleRideController RiddenBicycle => riddenBicycle;
     public bool IsDrivingVehicle { get; private set; }
     public Camera PlayerCamera => playerCamera;
     public float DamageFlash01 => damageFlashUntil > Time.unscaledTime

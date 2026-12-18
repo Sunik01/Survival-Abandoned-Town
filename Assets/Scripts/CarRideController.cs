@@ -11,6 +11,8 @@ public sealed class CarRideController : MonoBehaviour
     [SerializeField] private float braking = 12f;
     [SerializeField] private float turnSpeed = 72f;
     [SerializeField] private float enterDistance = 3.5f;
+    [Tooltip("ติ๊กถ้าหน้ารถของโมเดลหันไปทาง -Z (กด W แล้วรถวิ่งถอยหลัง)")]
+    [SerializeField] private bool invertDriveDirection = true;
 
     [Header("Zombie impact")]
     [SerializeField] private float minimumImpactSpeed = 2f;
@@ -34,6 +36,14 @@ public sealed class CarRideController : MonoBehaviour
     private Bounds carBounds;
 
     public float Speed => speed;
+
+    // ทิศหน้ารถจริง (กลับด้านได้ถ้าโมเดลหันหน้าไปอีกฝั่ง)
+    private Vector3 DriveForward => invertDriveDirection ? -transform.forward : transform.forward;
+
+    // การหมุนของผู้เล่นตอนนั่งในรถ ให้หันไปทางหน้ารถจริง
+    private Quaternion DriveRotation => invertDriveDirection
+        ? transform.rotation * Quaternion.Euler(0f, 180f, 0f)
+        : transform.rotation;
 
     private void Awake()
     {
@@ -82,7 +92,7 @@ public sealed class CarRideController : MonoBehaviour
         float distance = speed * dt;
         if (Mathf.Abs(distance) > 0.0001f)
         {
-            Vector3 direction = transform.forward * Mathf.Sign(distance);
+            Vector3 direction = DriveForward * Mathf.Sign(distance);
             float step = Mathf.Abs(distance);
             if (HasBlockingObstacle(direction, step))
                 speed = 0f;
@@ -138,7 +148,7 @@ public sealed class CarRideController : MonoBehaviour
     private void ScanForZombieImpacts()
     {
         if (Mathf.Abs(speed) < minimumImpactSpeed) return;
-        Vector3 forward = transform.forward * Mathf.Sign(speed);
+        Vector3 forward = DriveForward * Mathf.Sign(speed);
         Vector3 center = carBounds.center + forward * (carBounds.extents.z * 0.82f + 0.55f);
         center.y = carBounds.center.y;
         float radius = Mathf.Max(1.1f, carBounds.extents.x * 0.8f);
@@ -168,7 +178,7 @@ public sealed class CarRideController : MonoBehaviour
         if (driverSeat == null) driverSeat = transform.Find("Driver Seat");
         Vector3 seatPosition = driverSeat != null ? driverSeat.position : transform.position + Vector3.up * 0.9f;
         if (!rider.BeginCarRide(this, seatPosition)) return;
-        rider.transform.rotation = transform.rotation;
+        rider.transform.rotation = DriveRotation;
         speed = 0f;
         UpdateRiderPose();
     }
@@ -185,7 +195,7 @@ public sealed class CarRideController : MonoBehaviour
             exit.y = hits[i].point.y + 0.05f;
             break;
         }
-        rider.EndCarRide(exit, transform.rotation);
+        rider.EndCarRide(exit, DriveRotation);
         speed = 0f;
     }
 
@@ -193,9 +203,9 @@ public sealed class CarRideController : MonoBehaviour
     {
         if (rider == null || !rider.IsDrivingVehicle) return;
         if (driverSeat != null)
-            rider.transform.SetPositionAndRotation(driverSeat.position, transform.rotation);
+            rider.transform.SetPositionAndRotation(driverSeat.position, DriveRotation);
         else
-            rider.transform.SetPositionAndRotation(transform.position + Vector3.up * 0.9f, transform.rotation);
+            rider.transform.SetPositionAndRotation(transform.position + Vector3.up * 0.9f, DriveRotation);
     }
 
     private void LateUpdate()
@@ -203,8 +213,8 @@ public sealed class CarRideController : MonoBehaviour
         if (rider == null || !rider.IsDrivingVehicle || rider.PlayerCamera == null) return;
         UpdateRiderPose();
         Camera camera = rider.PlayerCamera;
-        Vector3 lookPoint = carBounds.center + transform.forward * 1.1f + Vector3.up * 0.25f;
-        Vector3 desired = transform.position - transform.forward * cameraFollowDistance + Vector3.up * cameraHeight;
+        Vector3 lookPoint = carBounds.center + DriveForward * 1.1f + Vector3.up * 0.25f;
+        Vector3 desired = transform.position - DriveForward * cameraFollowDistance + Vector3.up * cameraHeight;
         camera.transform.position = Vector3.Lerp(camera.transform.position, desired,
             1f - Mathf.Exp(-cameraSharpness * Time.deltaTime));
         camera.transform.rotation = Quaternion.Slerp(camera.transform.rotation,

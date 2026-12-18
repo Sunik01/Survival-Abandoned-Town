@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -9,9 +8,9 @@ public sealed class MotorcycleBullet : MonoBehaviour
     [SerializeField] private float knockbackLift = 5f;
 
     [Header("Visual Settings")]
-    [SerializeField]
-    private Color bulletColor =
-        new Color(1f, 0.65f, 0.05f, 1f);
+    [Tooltip("ติ๊กออกถ้า prefab ของคุณมี material / trail / light ของตัวเองอยู่แล้ว")]
+    [SerializeField] private bool createDefaultVisual = true;
+    [SerializeField] private Color bulletColor = new Color(1f, 0.65f, 0.05f, 1f);
 
     private Rigidbody rb;
     private Transform owner;
@@ -28,82 +27,60 @@ public sealed class MotorcycleBullet : MonoBehaviour
 
         rb.useGravity = false;
         rb.isKinematic = false;
+        rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        rb.interpolation = RigidbodyInterpolation.Interpolate;
 
-        rb.collisionDetectionMode =
-            CollisionDetectionMode.ContinuousDynamic;
-
-        rb.interpolation =
-            RigidbodyInterpolation.Interpolate;
-
-        SphereCollider col =
-            GetComponent<SphereCollider>();
-
+        SphereCollider col = GetComponent<SphereCollider>();
         col.isTrigger = false;
 
-        CreateBulletVisual();
+        if (createDefaultVisual)
+            CreateBulletVisual();
     }
 
     // =====================================
     // VISUAL
     // =====================================
 
+    private static Shader FindLitShader()
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        return shader;
+    }
+
     private void CreateBulletVisual()
     {
-        Renderer bulletRenderer =
-            GetComponent<MeshRenderer>();
+        Renderer bulletRenderer = GetComponentInChildren<Renderer>();
 
         if (bulletRenderer != null)
         {
-            Material material =
-                new Material(Shader.Find("Universal Render Pipeline/Lit"));
-
-            if (material.shader == null)
-                material.shader = Shader.Find("Standard");
-
+            Material material = new Material(FindLitShader());
             material.color = bulletColor;
             material.EnableKeyword("_EMISSION");
-            material.SetColor(
-                "_EmissionColor",
-                bulletColor * 5f
-            );
+            if (material.HasProperty("_EmissionColor"))
+                material.SetColor("_EmissionColor", bulletColor * 5f);
 
             bulletRenderer.material = material;
         }
 
         // Trail
-        GameObject trailObject =
-            new GameObject("Bullet Trail");
+        GameObject trailObject = new GameObject("Bullet Trail");
+        trailObject.transform.SetParent(transform, false);
 
-        trailObject.transform.SetParent(transform);
-        trailObject.transform.localPosition = Vector3.zero;
-
-        TrailRenderer trail =
-            trailObject.AddComponent<TrailRenderer>();
-
+        TrailRenderer trail = trailObject.AddComponent<TrailRenderer>();
         trail.time = 0.22f;
         trail.startWidth = 0.13f;
         trail.endWidth = 0f;
-
-        trail.material =
-            new Material(Shader.Find("Sprites/Default"));
-
+        trail.material = new Material(Shader.Find("Sprites/Default"));
         trail.startColor = bulletColor;
-        trail.endColor =
-            new Color(bulletColor.r, bulletColor.g,
-                bulletColor.b, 0f);
-
+        trail.endColor = new Color(bulletColor.r, bulletColor.g, bulletColor.b, 0f);
         trail.minVertexDistance = 0.02f;
 
         // Light
-        GameObject lightObject =
-            new GameObject("Bullet Light");
+        GameObject lightObject = new GameObject("Bullet Light");
+        lightObject.transform.SetParent(transform, false);
 
-        lightObject.transform.SetParent(transform);
-        lightObject.transform.localPosition = Vector3.zero;
-
-        Light light =
-            lightObject.AddComponent<Light>();
-
+        Light light = lightObject.AddComponent<Light>();
         light.type = LightType.Point;
         light.color = bulletColor;
         light.intensity = 4f;
@@ -122,35 +99,27 @@ public sealed class MotorcycleBullet : MonoBehaviour
         float bulletKnockback,
         float lifetime)
     {
-        owner = source;
+        if (rb == null) rb = GetComponent<Rigidbody>();
 
+        owner = source;
         damage = bulletDamage;
         knockback = bulletKnockback;
 
         direction.Normalize();
 
-        Collider bulletCollider =
-            GetComponent<Collider>();
+        Collider bulletCollider = GetComponent<Collider>();
 
         if (owner != null)
         {
-            Collider[] ownerColliders =
-                owner.GetComponentsInChildren<Collider>(true);
-
+            Collider[] ownerColliders = owner.GetComponentsInChildren<Collider>(true);
             foreach (Collider ownerCollider in ownerColliders)
             {
-                if (ownerCollider != null)
-                {
-                    Physics.IgnoreCollision(
-                        bulletCollider,
-                        ownerCollider,
-                        true
-                    );
-                }
+                if (ownerCollider != null && ownerCollider != bulletCollider)
+                    Physics.IgnoreCollision(bulletCollider, ownerCollider, true);
             }
         }
 
-        rb.velocity = direction * bulletSpeed;
+        rb.linearVelocity = direction * bulletSpeed;
 
         launched = true;
 
@@ -169,31 +138,23 @@ public sealed class MotorcycleBullet : MonoBehaviour
         Transform hitTransform = collision.transform;
 
         if (owner != null &&
-            (hitTransform == owner ||
-             hitTransform.IsChildOf(owner)))
+            (hitTransform == owner || hitTransform.IsChildOf(owner)))
             return;
 
         hasHit = true;
 
-        ZombieChaser zombie =
-            collision.collider.GetComponentInParent<ZombieChaser>();
+        ZombieChaser zombie = collision.collider.GetComponentInParent<ZombieChaser>();
 
-        if (zombie != null &&
-            zombie.CurrentHealth > 0f)
+        if (zombie != null && zombie.CurrentHealth > 0f)
         {
-            Vector3 direction = rb.velocity.normalized;
+            Vector3 direction = rb.linearVelocity.normalized;
 
             if (direction.sqrMagnitude < 0.001f)
                 direction = transform.forward;
 
-            Vector3 force =
-                direction * knockback +
-                Vector3.up * knockbackLift;
+            Vector3 force = direction * knockback + Vector3.up * knockbackLift;
 
-            zombie.TakeVehicleImpact(
-                damage,
-                force
-            );
+            zombie.TakeVehicleImpact(damage, force);
         }
 
         Destroy(gameObject);

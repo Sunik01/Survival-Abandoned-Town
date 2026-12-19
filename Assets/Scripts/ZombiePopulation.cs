@@ -7,6 +7,7 @@ public sealed class ZombiePopulation : MonoBehaviour
 {
     private const int CityCount = 40;
     private const int WildernessCount = 30;
+    private const float PlayerExclusionDistance = 50f;
 
     private static readonly string[] CityGrounds =
     {
@@ -24,6 +25,7 @@ public sealed class ZombiePopulation : MonoBehaviour
 
     private readonly List<Bounds> structures = new List<Bounds>();
     private readonly List<Vector3> occupied = new List<Vector3>();
+    private Vector3 playerSpawnPosition;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Subscribe()
@@ -57,6 +59,19 @@ public sealed class ZombiePopulation : MonoBehaviour
 
     private void Populate(GameObject template)
     {
+        SurvivalPlayerController player = null;
+        foreach (SurvivalPlayerController candidate in FindObjectsByType<SurvivalPlayerController>(FindObjectsSortMode.None))
+        {
+            if (candidate.gameObject.scene == gameObject.scene)
+            {
+                player = candidate;
+                break;
+            }
+        }
+        // Never place zombies if the player's starting position is unavailable.
+        if (player == null) return;
+        playerSpawnPosition = player.transform.position;
+
         foreach (string groupName in new[] { "Ruined Buildings", "Sides and Rear - Square Town", "Outer Districts Expansion" })
         {
             GameObject group = GameObject.Find(groupName);
@@ -122,6 +137,11 @@ public sealed class ZombiePopulation : MonoBehaviour
 
     private bool IsOpenGround(Vector3 point, float spacing)
     {
+        Vector3 fromPlayer = point - playerSpawnPosition;
+        if (Mathf.Abs(fromPlayer.x) <= PlayerExclusionDistance &&
+            Mathf.Abs(fromPlayer.y) <= PlayerExclusionDistance &&
+            Mathf.Abs(fromPlayer.z) <= PlayerExclusionDistance) return false;
+
         foreach (Vector3 other in occupied)
         {
             Vector2 delta = new Vector2(point.x - other.x, point.z - other.z);

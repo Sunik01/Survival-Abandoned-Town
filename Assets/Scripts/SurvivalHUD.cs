@@ -65,6 +65,7 @@ public sealed class SurvivalHUD : MonoBehaviour
                 Screen.height * 0.4f + 100f * scale, buttonWidth, buttonHeight);
             if (GUI.Button(restartRect, "RESTART", restartStyle))
             {
+                if (player.TryGetComponent<ZombieInventory>(out var inventory)) inventory.PreserveForRestart();
                 Time.timeScale = 1f;
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             }

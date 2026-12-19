@@ -18,6 +18,8 @@ public sealed class BicycleRideController : MonoBehaviour
     private float impactScanTimer;
     private Transform[] wheels;
     private Quaternion[] wheelRestRotations;
+    private bool mounted;
+    private float wheelAngle;
     private const float ScanInterval = 0.08f;
 
     public float Speed => speed;
@@ -30,17 +32,27 @@ public sealed class BicycleRideController : MonoBehaviour
 
     private void Update()
     {
+        if (mounted && (rider == null || !rider.IsRidingBicycle))
+        {
+            mounted = false;
+            speed = 0f;
+        }
         if (rider == null || rider.IsDead)
         {
+            if (mounted)
+            {
+                Dismount(true);
+                return;
+            }
             FindPlayer();
             if (rider == null) return;
         }
         if (rider.IsDrivingVehicle || rider.IsRidingMotorcycle) return;
 
-        if (!rider.IsRidingBicycle)
+        if (!mounted)
         {
             speed = 0f;
-            if (Input.GetKeyDown(KeyCode.E) && !rider.IsDead &&
+            if (Input.GetKeyDown(KeyCode.E) && !rider.IsDead && !rider.IsRidingBicycle &&
                 Vector3.Distance(rider.transform.position, transform.position) <= 2.8f)
                 Mount();
             return;
@@ -74,7 +86,7 @@ public sealed class BicycleRideController : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (rider == null || !rider.IsRidingBicycle) return;
+        if (!mounted || rider == null || !rider.IsRidingBicycle) return;
         transform.SetPositionAndRotation(rider.transform.position + rider.transform.forward * 0.12f,
                                          rider.transform.rotation);
     }
@@ -102,30 +114,85 @@ public sealed class BicycleRideController : MonoBehaviour
     private void AnimateWheels()
     {
         if (wheels == null) return;
-        float roll = speed * Time.deltaTime * 57.29578f / 0.34f;
+        wheelAngle = Mathf.Repeat(wheelAngle + speed * Time.deltaTime * 57.29578f / 0.34f, 360f);
         for (int i = 0; i < wheels.Length; i++)
             if (wheels[i] != null)
-                wheels[i].localRotation = wheelRestRotations[i] * Quaternion.Euler(roll, 0f, 0f);
+                wheels[i].localRotation = wheelRestRotations[i] * Quaternion.Euler(wheelAngle, 0f, 0f);
     }
 
     private void Mount()
     {
         if (!rider.BeginBicycleRide(this)) return;
-        rider.transform.position = transform.position - transform.forward * 0.18f;
-        rider.transform.rotation = transform.rotation;
+        mounted = true;
+        CharacterController controller = rider.GetComponent<CharacterController>();
+        if (controller != null) controller.enabled = false;
+        rider.transform.SetPositionAndRotation(transform.position - transform.forward * 0.18f, transform.rotation);
+        if (controller != null) controller.enabled = true;
         speed = 0f;
+        impactScanTimer = 0f;
     }
 
-    private void Dismount()
+    private void Dismount(bool force = false)
     {
         if (rider == null) return;
         CharacterController controller = rider.GetComponent<CharacterController>();
+        Vector3 exit = transform.position + transform.right * 1.25f - transform.forward * 0.35f;
+        if (!force && !TryFindExit(out exit)) return;
         if (controller != null) controller.enabled = false;
-        rider.transform.position = transform.position - transform.forward * 0.35f + transform.right * 1.25f;
+        rider.transform.position = exit;
         rider.transform.rotation = transform.rotation;
         rider.EndBicycleRide();
         if (controller != null) controller.enabled = true;
+        mounted = false;
         speed = 0f;
+    }
+
+    private bool TryFindExit(out Vector3 exit)
+    {
+        Vector3[] offsets = { transform.right * 1.25f, -transform.right * 1.25f, -transform.forward * 1.6f };
+        CharacterController controller = rider.GetComponent<CharacterController>();
+        float height = controller != null ? Mathf.Max(1.8f, controller.height) : 1.8f;
+        float radius = controller != null ? controller.radius : 0.35f;
+        foreach (Vector3 offset in offsets)
+        {
+            Vector3 candidate = transform.position + offset;
+            RaycastHit[] ground = Physics.RaycastAll(candidate + Vector3.up * 1.5f, Vector3.down, 4f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float best = float.PositiveInfinity;
+            bool found = false;
+            foreach (RaycastHit hit in ground)
+            {
+                if (hit.transform.IsChildOf(transform) || hit.transform.IsChildOf(rider.transform) ||
+                    hit.normal.y < 0.7f || hit.distance >= best) continue;
+                candidate.y = hit.point.y + 0.05f;
+                best = hit.distance;
+                found = true;
+            }
+            if (!found) continue;
+            Collider[] overlaps = Physics.OverlapCapsule(candidate + Vector3.up * radius,
+                candidate + Vector3.up * (height - radius), radius, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            bool blocked = false;
+            foreach (Collider overlap in overlaps)
+            {
+                if (overlap.transform.IsChildOf(transform) || overlap.transform.IsChildOf(rider.transform)) continue;
+                blocked = true;
+                break;
+            }
+            if (!blocked)
+            {
+                exit = candidate;
+                return true;
+            }
+        }
+        exit = rider.transform.position;
+        return false;
+    }
+
+    private void OnDisable()
+    {
+        if (mounted && rider != null && rider.IsRidingBicycle) Dismount(true);
+        mounted = false;
     }
 
 

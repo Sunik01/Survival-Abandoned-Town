@@ -50715,6 +50715,38 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 155520775}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &155869720
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 155869721}
+  m_Layer: 0
+  m_Name: Bicycle Model
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &155869721
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 155869720}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2061284944}
+  m_Father: {fileID: 1095585372}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &155931630
 GameObject:
   m_ObjectHideFlags: 0
@@ -141235,7 +141267,7 @@ Transform:
   m_GameObject: {fileID: 409828365}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -29}
+  m_LocalPosition: {x: 0, y: 0, z: -154.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -276004,15 +276036,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 25320ff4a28488e46b1d832e2625489c, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 5.86
+      value: 3.05
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 25320ff4a28488e46b1d832e2625489c, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.14
+      value: 0.86
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 25320ff4a28488e46b1d832e2625489c, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -29.476
+      value: -154.526
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 25320ff4a28488e46b1d832e2625489c, type: 3}
       propertyPath: m_LocalRotation.w
@@ -367819,6 +367851,9 @@ MonoBehaviour:
   detectionRange: 22
   chaseSpeed: 4.2
   turnSpeed: 8
+  patrolRadius: 10
+  patrolSpeed: 1.35
+  patrolPause: 2
   attackRange: 0.9
   attackDamage: 12
   attackInterval: 1.15
@@ -367828,6 +367863,7 @@ MonoBehaviour:
   jumpHeight: 1.05
   obstacleJumpCooldown: 1.5
   maxHealth: 90
+  corpseIcon: {fileID: 0}
   bicycleKnockbackDuration: 0.7
   knockbackDecay: 5
 --- !u!143 &1067773835
@@ -378947,6 +378983,59 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1094669410}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1095585370
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1095585372}
+  - component: {fileID: 1095585371}
+  m_Layer: 0
+  m_Name: Abandoned Bicycle
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1095585371
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1095585370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b0d71cb0b0f4cbf9c2fd9233f5a8931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BicycleRideController
+  maxSpeed: 9.5
+  reverseSpeed: 3.2
+  acceleration: 4.2
+  braking: 7.5
+  turnSpeed: 92
+  hitSpeed: 4.3
+  zombieDamage: 34
+  hitCooldown: 1.05
+--- !u!4 &1095585372
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1095585370}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 3.37, y: 0, z: -149.57}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 155869721}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1095701304
 GameObject:
   m_ObjectHideFlags: 0
@@ -389192,80 +389281,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1125794389}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1001 &1126549801
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 1249591976}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 14.110257
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 14.110257
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 14.110257
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.6212463
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-      propertyPath: m_Name
-      value: Bike Meshes
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
---- !u!4 &1126549802 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
-  m_PrefabInstance: {fileID: 1126549801}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1126668049
 GameObject:
   m_ObjectHideFlags: 0
@@ -430785,38 +430800,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1249341636}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &1249591975
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1249591976}
-  m_Layer: 0
-  m_Name: Bicycle Model
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1249591976
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1249591975}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1126549802}
-  m_Father: {fileID: 1854619602}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1249770935
 GameObject:
   m_ObjectHideFlags: 0
@@ -634958,15 +634941,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 87175c695ba641d41bda9d3fabb826b3, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -4.83
+      value: -6.3
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 87175c695ba641d41bda9d3fabb826b3, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.16
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 87175c695ba641d41bda9d3fabb826b3, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -29.83
+      value: -154.87999
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 87175c695ba641d41bda9d3fabb826b3, type: 3}
       propertyPath: m_LocalRotation.w
@@ -635046,6 +635029,7 @@ MonoBehaviour:
   braking: 12
   turnSpeed: 72
   enterDistance: 3.5
+  invertDriveDirection: 1
   minimumImpactSpeed: 2
   baseImpactDamage: 75
   damagePerMetrePerSecond: 5
@@ -641707,59 +641691,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1854432700}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &1854619600
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1854619602}
-  - component: {fileID: 1854619601}
-  m_Layer: 0
-  m_Name: Abandoned Bicycle
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1854619601
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1854619600}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0b0d71cb0b0f4cbf9c2fd9233f5a8931, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BicycleRideController
-  maxSpeed: 9.5
-  reverseSpeed: 3.2
-  acceleration: 4.2
-  braking: 7.5
-  turnSpeed: 92
-  hitSpeed: 4.3
-  zombieDamage: 34
-  hitCooldown: 1.05
---- !u!4 &1854619602
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1854619600}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.35, y: 0, z: -28.85}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1249591976}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1854921225
 GameObject:
   m_ObjectHideFlags: 0
@@ -711992,6 +711923,84 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2061265337}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &2061284943
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 155869721}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 14.110257
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 14.110257
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 14.110257
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.6212463
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 769b1d1e5f01fe740a5cbe85558e63bc, type: 2}
+    - target: {fileID: 919132149155446097, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+      propertyPath: m_Name
+      value: Bike Meshes
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+--- !u!4 &2061284944 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 96a524a71f2c44b42981d663d1a1f69c, type: 3}
+  m_PrefabInstance: {fileID: 2061284943}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &2061432227
 GameObject:
   m_ObjectHideFlags: 0
@@ -741700,6 +741709,6 @@ SceneRoots:
   - {fileID: 1067773836}
   - {fileID: 1495375462}
   - {fileID: 1075136510}
-  - {fileID: 1854619602}
   - {fileID: 1838772038}
   - {fileID: 809210621}
+  - {fileID: 1095585372}

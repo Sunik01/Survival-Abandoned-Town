@@ -35,6 +35,7 @@ public sealed class ZombieChaser : MonoBehaviour
 
     [Header("Health")]
     [SerializeField] private float maxHealth = 90f;
+    [SerializeField] private Sprite corpseIcon;
 
     [Header("Bicycle Knockback")]
     [SerializeField] private float bicycleKnockbackDuration = 0.7f;
@@ -64,6 +65,7 @@ public sealed class ZombieChaser : MonoBehaviour
     private bool hasPatrolDestination;
     private float patrolWait;
     private float patrolRetry;
+    private float speedMultiplier;
 
     private float verticalVelocity;
     private float blockedTime;
@@ -82,6 +84,7 @@ public sealed class ZombieChaser : MonoBehaviour
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
+        speedMultiplier = Random.Range(0.5f, 1.5f);
         patrolHome = transform.position;
         patrolWait = Random.Range(0f, patrolPause);
         currentHealth = maxHealth;
@@ -161,7 +164,9 @@ public sealed class ZombieChaser : MonoBehaviour
         if (controller != null)
             controller.enabled = false;
 
-        Destroy(gameObject);
+        if (animator != null) animator.enabled = false;
+        ZombieCorpseLoot corpse = gameObject.AddComponent<ZombieCorpseLoot>();
+        corpse.Initialize(corpseIcon, visualRoot);
     }
 
     // =========================
@@ -320,7 +325,7 @@ public sealed class ZombieChaser : MonoBehaviour
                     turnSpeed * Time.deltaTime
                 );
 
-                Move(direction * chaseSpeed, dt);
+                Move(direction * (chaseSpeed * speedMultiplier), dt);
                 Animate(1f);
             }
             else
@@ -342,7 +347,7 @@ public sealed class ZombieChaser : MonoBehaviour
                 }
 
                 Move(
-                    toTarget.normalized * chaseSpeed * 0.65f,
+                    toTarget.normalized * chaseSpeed * speedMultiplier * 0.65f,
                     dt
                 );
 
@@ -603,7 +608,8 @@ public sealed class ZombieChaser : MonoBehaviour
         }
 
         Vector3 direction = ChooseDirection(delta.normalized);
-        Vector3 next = transform.position + direction * Mathf.Max(controller.radius + 0.2f, patrolSpeed * dt);
+        float currentPatrolSpeed = patrolSpeed * speedMultiplier;
+        Vector3 next = transform.position + direction * Mathf.Max(controller.radius + 0.2f, currentPatrolSpeed * dt);
         Vector3 homeOffset = next - patrolHome;
         homeOffset.y = 0f;
         Vector3 currentOffset = transform.position - patrolHome;
@@ -620,7 +626,7 @@ public sealed class ZombieChaser : MonoBehaviour
         }
 
         transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), turnSpeed * dt);
-        Move(direction * patrolSpeed, dt);
+        Move(direction * currentPatrolSpeed, dt);
         Animate(0.45f);
     }
 

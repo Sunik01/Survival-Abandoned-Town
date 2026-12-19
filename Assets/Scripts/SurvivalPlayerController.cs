@@ -163,6 +163,11 @@ public sealed class SurvivalPlayerController : MonoBehaviour
 
     private void Update()
     {
+        if (TryGetComponent<ZombieInventory>(out var inventory) && inventory.IsOpen)
+        {
+            IsSprinting = false;
+            return;
+        }
         HandleCursor();
         if (IsDrivingVehicle)
         {
@@ -749,6 +754,17 @@ public sealed class SurvivalPlayerController : MonoBehaviour
         {
             LockCursor();
         }
+    }
+
+    public void SetInventoryCursor(bool visible)
+    {
+        if (visible)
+        {
+            cursorReleased = true;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+        else if (!IsDead) LockCursor();
     }
 
     private void LockCursor()

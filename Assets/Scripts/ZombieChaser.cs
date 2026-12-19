@@ -14,6 +14,11 @@ public sealed class ZombieChaser : MonoBehaviour
     [SerializeField] private float chaseSpeed = 4.2f;
     [SerializeField] private float turnSpeed = 8f;
 
+    [Header("Patrol")]
+    [SerializeField, Min(1f)] private float patrolRadius = 10f;
+    [SerializeField, Min(0.1f)] private float patrolSpeed = 1.35f;
+    [SerializeField, Min(0f)] private float patrolPause = 2f;
+
     [Header("Attack")]
     [SerializeField] private float attackRange = 0.9f;
     [SerializeField] private float attackDamage = 12f;
@@ -54,6 +59,11 @@ public sealed class ZombieChaser : MonoBehaviour
     private float attackTimer;
     private float gaitTime;
     private bool alerted;
+    private Vector3 patrolHome;
+    private Vector3 patrolDestination;
+    private bool hasPatrolDestination;
+    private float patrolWait;
+    private float patrolRetry;
 
     private float verticalVelocity;
     private float blockedTime;
@@ -72,6 +82,8 @@ public sealed class ZombieChaser : MonoBehaviour
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
+        patrolHome = transform.position;
+        patrolWait = Random.Range(0f, patrolPause);
         currentHealth = maxHealth;
 
         if (visualRoot == null && transform.childCount > 0)
@@ -258,15 +270,15 @@ public sealed class ZombieChaser : MonoBehaviour
 
         if (target == null || target.IsDead)
         {
-            Animate(0f);
-            ApplyGravity(dt);
+            alerted = false;
+            Patrol(dt);
             return;
         }
 
         if (target.IsDrivingVehicle)
         {
-            Animate(0f);
-            ApplyGravity(dt);
+            alerted = false;
+            Patrol(dt);
             return;
         }
 
@@ -283,10 +295,11 @@ public sealed class ZombieChaser : MonoBehaviour
 
         if (!alerted)
         {
-            Animate(0f);
-            ApplyGravity(dt);
+            Patrol(dt);
             return;
         }
+
+        hasPatrolDestination = false;
 
         // CHASE PLAYER
         if (distance > attackRange)
@@ -543,6 +556,86 @@ public sealed class ZombieChaser : MonoBehaviour
     private void ApplyGravity(float dt)
     {
         Move(Vector3.zero, dt);
+    }
+
+    private void Patrol(float dt)
+    {
+        patrolWait -= dt;
+        patrolRetry -= dt;
+        if (patrolWait > 0f)
+        {
+            Animate(0f);
+            ApplyGravity(dt);
+            return;
+        }
+
+        if (!hasPatrolDestination && patrolRetry <= 0f)
+        {
+            Vector3 awayFromHome = transform.position - patrolHome;
+            awayFromHome.y = 0f;
+            if (awayFromHome.sqrMagnitude > patrolRadius * patrolRadius)
+            {
+                patrolDestination = patrolHome;
+                hasPatrolDestination = true;
+            }
+            for (int i = 0; i < 8 && !hasPatrolDestination; i++)
+            {
+                Vector2 offset = Random.insideUnitCircle * patrolRadius;
+                Vector3 point = patrolHome + new Vector3(offset.x, 0f, offset.y);
+                if ((point - transform.position).sqrMagnitude < 2f || !HasPatrolGround(point))
+                    continue;
+                patrolDestination = point;
+                hasPatrolDestination = true;
+                break;
+            }
+            patrolRetry = 1f;
+        }
+
+        Vector3 delta = patrolDestination - transform.position;
+        delta.y = 0f;
+        if (!hasPatrolDestination || delta.sqrMagnitude < 0.5f)
+        {
+            hasPatrolDestination = false;
+            patrolWait = patrolPause * Random.Range(0.6f, 1.4f);
+            Animate(0f);
+            ApplyGravity(dt);
+            return;
+        }
+
+        Vector3 direction = ChooseDirection(delta.normalized);
+        Vector3 next = transform.position + direction * Mathf.Max(controller.radius + 0.2f, patrolSpeed * dt);
+        Vector3 homeOffset = next - patrolHome;
+        homeOffset.y = 0f;
+        Vector3 currentOffset = transform.position - patrolHome;
+        currentOffset.y = 0f;
+        bool movingHome = homeOffset.sqrMagnitude < currentOffset.sqrMagnitude;
+        if (direction.sqrMagnitude < 0.01f ||
+            (homeOffset.sqrMagnitude > patrolRadius * patrolRadius && !movingHome) || !HasPatrolGround(next))
+        {
+            hasPatrolDestination = false;
+            patrolWait = 0.5f;
+            Animate(0f);
+            ApplyGravity(dt);
+            return;
+        }
+
+        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), turnSpeed * dt);
+        Move(direction * patrolSpeed, dt);
+        Animate(0.45f);
+    }
+
+    private bool HasPatrolGround(Vector3 point)
+    {
+        float feetY = transform.position.y + controller.center.y - controller.height * 0.5f;
+        Vector3 origin = new Vector3(point.x, feetY + 0.45f, point.z);
+        RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, 0.9f,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.transform == transform || hit.transform.IsChildOf(transform)) continue;
+            if (hit.normal.y >= 0.7f) return true;
+        }
+        return false;
     }
 
     // =========================
